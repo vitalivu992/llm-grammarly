@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy – Penwright</title>
+  <meta name="description" content="What Penwright sends, where, and what it stores.">
+  <meta name="theme-color" content="#24170e">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/icon-128.png" alt="" width="32" height="32">
+      <span><b>Penwright</b><small>Writing assistant</small></span>
+    </a>
+    <nav>
+      <a href="/#features">Features</a>
+      <a href="/#providers">Providers</a>
+      <a href="/#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap prose">
+  <p class="label">Legal</p>
+  <h1>Privacy policy</h1>
+  <p class="meta">Last updated: 2026-11-27</p>
+
+  <div class="callout">
+    <p>Penwright is a browser extension that sends the text you type to a language model
+      <b>you configure</b>, and shows its suggestions. It has no server of its own.</p>
+  </div>
+
+  <h2>What is sent, and where</h2>
+  <ul>
+    <li><b>Text from the field you are editing</b>, when you pause typing (if check-as-you-type
+      is on) or when you click the badge or press Check, Rewrite, or Recheck. Only the focused
+      field's text is sent, and only up to 8,000 characters.</li>
+    <li>It goes <b>only to the base URL you set in the options</b> (for example OpenRouter,
+      OpenAI, DeepSeek, or a server on your own machine), together with your API key for that
+      provider and a fixed instruction prompt.</li>
+    <li>Requests to OpenRouter also carry the header <code>X-Title: Penwright</code>, which
+      OpenRouter uses to label usage in your account.</li>
+  </ul>
+  <p>What that provider does with the text is governed by its own policy. Local providers
+    (Ollama, LM Studio, Unsloth Studio) keep everything on your machine.</p>
+  <p>Penwright never reads password fields, and skips code editors and fields that opt out with
+    <code>data-gramm="false"</code> or <code>data-penwright="off"</code>. You can turn it off per site.</p>
+
+  <h2>What is stored</h2>
+  <p>In <code>chrome.storage.local</code>, on your device only:</p>
+  <ul>
+    <li>your provider settings (base URLs, API keys, model names),</li>
+    <li>your preferences (tone, formality, timing, disabled sites).</li>
+  </ul>
+  <p>Suggestions are cached in memory for the open tab and discarded when it closes. Nothing is
+    synced to other devices.</p>
+
+  <h2>What is not collected</h2>
+  <p>No analytics, telemetry, tracking, advertising, or crash reporting. The extension makes no
+    network requests other than the model calls described above. Your data isn't sold or shared
+    with anyone.</p>
+
+  <h2>Permissions</h2>
+  <table>
+    <thead><tr><th>Permission</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Access to all sites (<code>&lt;all_urls&gt;</code>)</td><td>To show the badge in text fields on any page, and to call whichever model endpoint you configure.</td></tr>
+      <tr><td><code>storage</code></td><td>To keep your settings.</td></tr>
+      <tr><td><code>declarativeNetRequestWithHostAccess</code></td><td>To remove the <code>Origin</code> header from Penwright's own requests to <code>localhost</code>, so local servers such as Ollama accept them.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Contact</h2>
+  <p>Questions or concerns: open an issue in the project repository.</p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Linh Vu · MIT License</span>
+    <span class="spacer"></span>
+    <a href="/">Home</a>
+    <a href="/#install">Install</a>
+  </div>
+</footer>
+
+</body>
+</html>
