@@ -7,9 +7,13 @@ rewrites the text in the tone and formality you pick.
 
 ![Corrections panel next to an email draft](docs/screenshots/corrections.png)
 
-- **Your model, your key.** OpenRouter, OpenAI, DeepSeek, Ollama, LM Studio, Unsloth
-  Studio, or any OpenAI-compatible endpoint. Works with free OpenRouter models out of the
-  box, with a cheap fallback when they're unavailable.
+- **Your model, your key.** OpenRouter, OpenAI, DeepSeek, Groq, Google Gemini, NVIDIA
+  NIM, Requesty, Cerebras, Ollama, LM Studio, Unsloth Studio, or any OpenAI-compatible
+  endpoint. Works with free OpenRouter models out of the box, with a cheap fallback when
+  they're unavailable.
+- **Chain free tiers.** List providers in priority order; when one is rate limited or
+  times out, the next answers and the first sits out a cool-down. Several free keys
+  cover everyday checking without paying.
 - **Fix grammar, spelling, and punctuation** with minimal edits. Click any change to
   skip it; Apply keeps your editor's undo history and formatting.
 - **Rewrite in 8 tones** (friendly, confident, professional, diplomatic, concise,
@@ -43,6 +47,8 @@ That's it. Start typing in any text field.
 | OpenRouter (default) | An API key. Default model `openrouter/free`, fallback `deepseek/deepseek-v4.1-flash`. |
 | OpenAI | An API key. Default `gpt-6-luna`. |
 | DeepSeek | An API key. Default `deepseek-flash`. |
+| Groq, Google Gemini, NVIDIA NIM, Requesty | A free API key each. See [free tiers](docs/providers.md#free-tiers). |
+| Cerebras | An API key (trial credit needs a card). Default `gpt-oss-120b`. |
 | Ollama | `ollama serve` and a pulled model. No `OLLAMA_ORIGINS` setup needed. |
 | LM Studio | Local server started with a model loaded. |
 | Unsloth Studio | `unsloth studio` and an `sk-unsloth-…` key. |

@@ -2,16 +2,26 @@
 import { buildMessages, parseResult } from './prompt.js';
 
 export class LlmError extends Error {
-  constructor(message, status = 0) {
+  constructor(message, status = 0, retryAfterMs = 0) {
     super(message);
     this.status = status;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
-// After the primary model fails (rate limit, account data policy, outage), go
-// straight to the fallback for a while instead of paying the failure every time.
-const COOLDOWN_MS = 5 * 60 * 1000;
-const cooldown = new Map();
+// Key → time until which it is skipped. Keys are `provider|baseUrl` for a provider
+// whose models all failed and `provider|baseUrl|model` for a model that failed (rate
+// limit, timeout, account policy, outage), so nothing is resent to a failing endpoint.
+// The service worker persists this map across restarts.
+export const cooldown = new Map();
+
+// Retry-After is seconds or an HTTP date.
+function retryAfterMs(res) {
+  const v = res.headers.get('retry-after');
+  if (!v) return 0;
+  const ms = /^\d+(\.\d+)?$/.test(v.trim()) ? Number(v) * 1000 : Date.parse(v) - Date.now();
+  return ms > 0 ? ms : 0;
+}
 
 function headers(cfg) {
   const h = { 'Content-Type': 'application/json' };
@@ -26,7 +36,21 @@ export function baseUrl(cfg) {
   return String(cfg.baseUrl || '').replace(/\/+$/, '');
 }
 
-async function chat(cfg, model, messages, { signal } = {}) {
+// Abort when the caller cancels or when no full response arrives in time.
+async function chat(cfg, model, messages, { signal, timeoutMs } = {}) {
+  if (!timeoutMs) return request(cfg, model, messages, signal);
+  const timer = AbortSignal.timeout(timeoutMs);
+  try {
+    return await request(cfg, model, messages, signal ? AbortSignal.any([signal, timer]) : timer);
+  } catch (e) {
+    if (timer.aborted && !signal?.aborted) {
+      throw new LlmError(`${model}: no full response in ${Math.round(timeoutMs / 1000)} s`, 'timeout');
+    }
+    throw e;
+  }
+}
+
+async function request(cfg, model, messages, signal) {
   const body = { model, messages, stream: false };
   // OpenAI's current models only accept the default temperature.
   if (cfg.provider !== 'openai') body.temperature = 0.2;
@@ -45,7 +69,7 @@ async function chat(cfg, model, messages, { signal } = {}) {
       signal,
     });
   } catch (e) {
-    if (e.name === 'AbortError') throw e;
+    if (e.name === 'AbortError' || e.name === 'TimeoutError') throw e;
     throw new LlmError(`Cannot reach ${baseUrl(cfg)} (${e.message})`);
   }
   const textBody = await res.text();
@@ -58,33 +82,72 @@ async function chat(cfg, model, messages, { signal } = {}) {
   if (!res.ok || data?.error) {
     const msg = data?.error?.message || data?.error || textBody.slice(0, 200) || res.statusText;
     const status = res.status || data?.error?.code || 0;
-    throw new LlmError(`${model}: ${typeof msg === 'string' ? msg : JSON.stringify(msg)} (${status})`, status);
+    throw new LlmError(
+      `${model}: ${typeof msg === 'string' ? msg : JSON.stringify(msg)} (${status})`,
+      status,
+      retryAfterMs(res),
+    );
   }
   const content = data?.choices?.[0]?.message?.content;
   if (!content) throw new LlmError(`${model}: empty response`);
   return content;
 }
 
-// Run one analysis. Tries the primary model, then the fallback model on any
-// failure (rate limit, outage, unparseable output).
-export async function analyze(cfg, text, opts = {}, signal) {
+function inWords(ms) {
+  const sec = Math.ceil(ms / 1000);
+  return sec < 60 ? `${sec} s` : `${Math.ceil(sec / 60)} min`;
+}
+
+// Run one analysis. `conns` are provider connections in priority order. Each
+// provider tries its main model, then its fallback model. A model request that
+// fails (rate limit, timeout, outage, unparseable output) cools that model down;
+// when no model of a provider answers, the provider cools down too. Cooling
+// models and providers are skipped; when everything is cooling, nothing is sent.
+export async function analyze(
+  conns,
+  text,
+  opts = {},
+  signal,
+  { cooldownMs = 15 * 60000, modelCooldownMs = 5 * 60000, timeoutMs = 30000 } = {},
+) {
   const messages = buildMessages(text, opts);
-  let models = [cfg.model, cfg.fallbackModel].filter((m, i, a) => m && a.indexOf(m) === i);
-  if (!models.length) throw new LlmError('No model configured. Open the extension options.');
-  const key = `${baseUrl(cfg)}|${cfg.model}`;
-  if (models.length > 1 && cooldown.get(key) > Date.now()) models = models.slice(1);
+  const providers = conns
+    .map((cfg) => {
+      const key = `${cfg.provider}|${baseUrl(cfg)}`;
+      const models = [cfg.model, cfg.fallbackModel].filter((m, i, a) => m && a.indexOf(m) === i);
+      return { cfg, key, models: models.map((model) => ({ model, key: `${key}|${model}` })) };
+    })
+    .filter((p) => p.models.length);
+  if (!providers.length) throw new LlmError('No model configured. Open the extension options.');
   let lastErr;
-  for (const model of models) {
-    try {
-      const raw = await chat(cfg, model, messages, { signal });
-      return { ...parseResult(raw, text), model };
-    } catch (e) {
-      if (e.name === 'AbortError') throw e;
-      if (model === cfg.model) cooldown.set(key, Date.now() + COOLDOWN_MS);
-      lastErr = e;
+  let nextTry = Infinity;
+  const cooling = (key) => {
+    const until = cooldown.get(key) || 0;
+    if (until <= Date.now()) return false;
+    nextTry = Math.min(nextTry, until);
+    return true;
+  };
+  for (const { cfg, key, models } of providers) {
+    if (cooling(key)) continue;
+    let tried = false;
+    let retryAfter = 0;
+    for (const { model, key: modelKey } of models) {
+      if (cooling(modelKey)) continue;
+      tried = true;
+      try {
+        const raw = await chat(cfg, model, messages, { signal, timeoutMs });
+        return { ...parseResult(raw, text), model, provider: cfg.provider };
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+        cooldown.set(modelKey, Date.now() + Math.max(modelCooldownMs, e.retryAfterMs || 0));
+        retryAfter = Math.max(retryAfter, e.retryAfterMs || 0);
+        lastErr = e;
+      }
     }
+    if (tried) cooldown.set(key, Date.now() + Math.max(cooldownMs, retryAfter));
   }
-  throw lastErr;
+  if (lastErr) throw lastErr;
+  throw new LlmError(`Every provider is cooling down after failures. Next try in ${inWords(nextTry - Date.now())}.`);
 }
 
 export async function listModels(cfg, signal) {

@@ -1,4 +1,4 @@
-import { PROVIDERS, connectionFor, loadSettings, saveSettings } from '../lib/config.js';
+import { PROVIDERS, chainIds, connectionFor, loadSettings, saveSettings } from '../lib/config.js';
 import { analyze, listModels } from '../lib/llm.js';
 import { TONES, FORMALITY } from '../lib/prompt.js';
 
@@ -44,6 +44,37 @@ function fillGeneral() {
   $('disabledSites').value = settings.disabledSites.join('\n');
   $('theme').value = settings.theme;
   document.documentElement.dataset.theme = settings.theme;
+  $('cooldownMin').value = settings.cooldownMin;
+  $('timeoutSec').value = settings.timeoutSec;
+}
+
+function renderChain() {
+  const ids = chainIds(settings);
+  $('chain').replaceChildren(
+    ...ids.map((id, i) => {
+      const c = connectionFor(settings, id);
+      const li = document.createElement('li');
+      li.innerHTML = `<b>${esc(PROVIDERS[id]?.label || id)}</b>
+        <span class="model">${esc([c.model, c.fallbackModel].filter(Boolean).join(' → ') || 'no model')}</span>
+        ${PROVIDERS[id]?.needsKey && !c.apiKey ? '<span class="nokey">No key, skipped</span>' : ''}
+        <button class="btn" type="button" data-act="edit" title="Edit this provider's settings">Edit</button>
+        <button class="btn" type="button" data-act="up" title="Try earlier" ${i ? '' : 'disabled'}>↑</button>
+        <button class="btn" type="button" data-act="down" title="Try later" ${i < ids.length - 1 ? '' : 'disabled'}>↓</button>
+        <button class="btn" type="button" data-act="remove" title="Remove from the order" ${ids.length > 1 ? '' : 'disabled'}>✕</button>`;
+      li.dataset.id = id;
+      return li;
+    }),
+  );
+  const rest = Object.entries(PROVIDERS).filter(([id]) => !ids.includes(id));
+  $('addProvider').replaceChildren(...rest.map(([id, p]) => new Option(p.label, id)));
+  $('addChain').disabled = !rest.length;
+  $('providerHint').hidden = ids.length < 2;
+}
+
+// With one provider left, go back to single-provider mode, where the Provider select picks it.
+async function setChain(ids) {
+  await persist(ids.length > 1 ? { chain: ids } : { chain: [], provider: ids[0] });
+  fillConnection();
 }
 
 function currentConnection() {
@@ -59,6 +90,7 @@ function currentConnection() {
 let savedTimer;
 async function persist(patch) {
   settings = await saveSettings(patch);
+  renderChain();
   $('saved').textContent = 'Saved';
   clearTimeout(savedTimer);
   savedTimer = setTimeout(() => ($('saved').textContent = ''), 1500);
@@ -83,6 +115,29 @@ $('resetConnection').addEventListener('click', async () => {
   fillConnection();
   showResult('Restored the default base URL, model and fallback model. Your API key was kept.');
 });
+
+$('addChain').addEventListener('click', () => setChain([...chainIds(settings), $('addProvider').value]));
+$('chain').addEventListener('click', async (e) => {
+  const act = e.target.closest('button')?.dataset.act;
+  if (!act) return;
+  const id = e.target.closest('li').dataset.id;
+  const ids = [...chainIds(settings)];
+  const i = ids.indexOf(id);
+  if (act === 'edit') {
+    await persist({ provider: id });
+    fillConnection();
+    $('provider').focus();
+    return;
+  }
+  if (act === 'remove') ids.splice(i, 1);
+  else {
+    const j = act === 'up' ? i - 1 : i + 1;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  await setChain(ids);
+});
+$('cooldownMin').addEventListener('change', (e) => persist({ cooldownMin: Math.max(1, Number(e.target.value) || 15) }));
+$('timeoutSec').addEventListener('change', (e) => persist({ timeoutSec: Math.max(5, Number(e.target.value) || 30) }));
 
 $('toggleKey').addEventListener('click', () => {
   const show = $('apiKey').type === 'password';
@@ -122,7 +177,11 @@ $('test').addEventListener('click', async () => {
   await saveConnection();
   const t0 = performance.now();
   try {
-    const r = await analyze(currentConnection(), 'This sentence have a error.', { mode: 'check' });
+    const r = await analyze([currentConnection()], 'This sentence have a error.', { mode: 'check' }, undefined, {
+      timeoutMs: settings.timeoutSec * 1000,
+      cooldownMs: 0,
+      modelCooldownMs: 0,
+    });
     const ms = Math.round(performance.now() - t0);
     showResult(`Connected to <b>${esc(r.model)}</b> in ${ms} ms.<br>“This sentence have a error.” → “${esc(r.text)}”`);
   } catch (e) {
@@ -160,3 +219,4 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 fillConnection();
 fillGeneral();
+renderChain();

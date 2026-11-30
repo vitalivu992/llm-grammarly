@@ -79,6 +79,13 @@ input[type="checkbox"] { accent-color: var(--bar); width: 16px; height: 16px; }
 .status { color: var(--ok); font-size: 12px; min-height: 18px; }
 .muted { color: var(--muted); }
 
+.chain { list-style: none; margin: 0 0 14px; padding: 0; counter-reset: rank; border-top: 1px solid var(--line); }
+.chain li { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; counter-increment: rank; }
+.chain li::before { content: counter(rank); min-width: 18px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.chain .model { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.chain .nokey { color: var(--danger); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.chain .btn { padding: 2px 8px; }
+
 /* GitHub light theme (Settings → Appearance). Always light, ignores the OS dark mode. */
 :root[data-theme="github"] {
   --band: #f6f8fa; --paper: #f6f8fa; --panel: #ffffff; --inset: #f6f8fa; --cream: #f6f8fa;

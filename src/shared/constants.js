@@ -16,6 +16,12 @@ globalThis.PWShared = {
     provider: 'openrouter',
     // Per-provider connection settings, so switching providers keeps each key.
     connections: {},
+    // Provider ids in priority order. Empty means only `provider` is used.
+    chain: [],
+    // A provider whose models all failed (429, timeout, outage) is skipped for this long.
+    cooldownMin: 15,
+    // A model request with no full response within this long counts as failed.
+    timeoutSec: 30,
     autoCheck: true,
     delayMs: 1200,
     minChars: 12,

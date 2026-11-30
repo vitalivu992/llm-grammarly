@@ -51,6 +51,10 @@ export function startMock({ page = PAGE, respond } = {}) {
         res.writeHead(500, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ error: { message: 'upstream exploded' } }));
       }
+      if (model === 'limited') {
+        res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '60' });
+        return res.end(JSON.stringify({ error: { message: 'rate limit reached' } }));
+      }
       const text = messages[1].content.replace(/^<text>\n/, '').replace(/\n<\/text>$/, '');
       let out = text;
       let edits = [];

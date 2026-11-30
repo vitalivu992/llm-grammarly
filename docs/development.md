@@ -18,7 +18,7 @@ src/
   manifest.json
   background.js          service worker: settings, LLM calls, local-Origin rule
   lib/config.js          provider presets, settings storage
-  lib/llm.js             OpenAI-compatible client, fallback + cooldown
+  lib/llm.js             OpenAI-compatible client, provider chain, timeout + cooldown
   lib/prompt.js          check/rewrite prompts, tolerant JSON parsing
   shared/constants.js    tones, formality levels, defaults (classic script)
   content/diff.js        word-level diff into per-word hunks
@@ -47,8 +47,11 @@ scripts/
 2. It sends `{type: 'analyze', mode, text}` to the service worker. A newer request from
    the same frame aborts the older one.
 3. `background.js` loads settings and calls `llm.js` → `analyze()`, which builds the
-   prompt (`prompt.js`), posts to `/chat/completions`, and parses the reply. It tries
-   the main model, then the fallback.
+   prompt (`prompt.js`), posts to `/chat/completions`, and parses the reply. It walks
+   the provider order (`config.js` → `usableConnections`): each provider's main model,
+   then its fallback. A failed model cools down for 5 minutes, a provider with no model
+   answering for the configured time; cooling ones are skipped and the map is persisted
+   in `chrome.storage.session` by `background.js`.
 4. The model returns `{"text": <full revised text>, "edits": [{from, to, type, why}]}`.
    The panel does **not** trust the model's edit list for positions: `diff.js` diffs the
    original against `text` locally to get exact per-word hunks, and the model's `edits`

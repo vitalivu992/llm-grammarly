@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/content/diff.js';
 import { buildMessages, parseResult } from '../src/lib/prompt.js';
-import { PROVIDERS, connectionFor, DEFAULTS } from '../src/lib/config.js';
+import { PROVIDERS, connectionFor, usableConnections, DEFAULTS } from '../src/lib/config.js';
+import { analyze } from '../src/lib/llm.js';
 
 const { diff, apply } = globalThis.PWDiff;
 
@@ -101,4 +102,99 @@ test('config: every provider has a base URL except custom', () => {
   const saved = connectionFor({ ...DEFAULTS, connections: { openrouter: { apiKey: 'k', model: 'm' } } });
   assert.equal(saved.apiKey, 'k');
   assert.equal(saved.model, 'm');
+});
+
+test('config: usableConnections follows the chain and skips providers without a key', () => {
+  const ids = (s) => usableConnections({ ...DEFAULTS, ...s }).map((c) => c.provider);
+  assert.deepEqual(ids({ provider: 'ollama' }), ['ollama']);
+  assert.deepEqual(ids({ provider: 'openrouter' }), []);
+  const connections = { groq: { apiKey: 'g' }, requesty: { apiKey: 'r' } };
+  assert.deepEqual(ids({ provider: 'ollama', chain: ['groq', 'nvidia', 'requesty'], connections }), ['groq', 'requesty']);
+});
+
+// Fake OpenAI-compatible endpoints keyed by model name.
+function fakeFetch(calls) {
+  return async (url, { body, signal }) => {
+    const { model } = JSON.parse(body);
+    calls.push(`${new URL(url).host}|${model}`);
+    if (model === 'limited') {
+      return new Response(JSON.stringify({ error: { message: 'rate limited' } }), {
+        status: 429,
+        headers: { 'retry-after': '120' },
+      });
+    }
+    if (model === 'slow') {
+      // Node unrefs AbortSignal.timeout timers; hold the event loop open until the abort.
+      const hold = setInterval(() => {}, 1000);
+      return new Promise((_, reject) =>
+        signal.addEventListener('abort', () => {
+          clearInterval(hold);
+          reject(signal.reason);
+        }),
+      );
+    }
+    const content = JSON.stringify({ text: 'Fixed.', edits: [] });
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }));
+  };
+}
+const conn = (host, model, fallbackModel = '') => ({ provider: 'custom', baseUrl: `http://${host}/v1`, model, fallbackModel });
+
+test('analyze: a rate-limited provider falls back to the next and cools down', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', fakeFetch(calls));
+  const conns = [conn('a.test', 'limited'), conn('b.test', 'ok')];
+  const r = await analyze(conns, 'fixd.', {}, undefined, { cooldownMs: 1000 });
+  assert.equal(r.text, 'Fixed.');
+  assert.equal(r.model, 'ok');
+  // Retry-After (120 s) outlasts the 1 s cool-down, so the next check skips a.test.
+  await analyze(conns, 'fixd.', {}, undefined, { cooldownMs: 1000 });
+  assert.deepEqual(calls, ['a.test|limited', 'b.test|ok', 'b.test|ok']);
+});
+
+test('analyze: a failed model sits out; a provider sits out once none of its models answer', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', fakeFetch(calls));
+  // i.test: main model is rate limited, so later checks go straight to its fallback.
+  const half = [conn('i.test', 'limited', 'ok'), conn('k.test', 'ok')];
+  for (let n = 0; n < 2; n++) assert.equal((await analyze(half, 'x', {}, undefined, { timeoutMs: 100 })).model, 'ok');
+  // Same provider, the fallback now fails too: with its main model still cooling,
+  // nothing answered, so the whole provider sits out and k.test takes over.
+  await analyze([conn('i.test', 'limited', 'slow'), conn('k.test', 'ok')], 'x', {}, undefined, { timeoutMs: 100 });
+  await analyze(half, 'x', {}, undefined, { timeoutMs: 100 });
+  assert.deepEqual(calls, ['i.test|limited', 'i.test|ok', 'i.test|ok', 'i.test|slow', 'k.test|ok', 'k.test|ok']);
+});
+
+test('analyze: no full response within the timeout moves on', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', fakeFetch(calls));
+  const conns = [conn('c.test', 'slow'), conn('d.test', 'ok')];
+  const t0 = Date.now();
+  const r = await analyze(conns, 'fixd.', {}, undefined, { timeoutMs: 200, cooldownMs: 60000 });
+  assert.equal(r.model, 'ok');
+  assert.ok(Date.now() - t0 < 2000);
+  await analyze(conns, 'fixd.', {}, undefined, { timeoutMs: 200, cooldownMs: 60000 });
+  assert.deepEqual(calls, ['c.test|slow', 'd.test|ok', 'd.test|ok']);
+});
+
+test('analyze: when every provider is cooling down, nothing is sent until the cool-down ends', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', fakeFetch(calls));
+  const conns = [conn('e.test', 'limited'), conn('f.test', 'slow')];
+  const limits = { timeoutMs: 100, cooldownMs: 400, modelCooldownMs: 200 };
+  await assert.rejects(analyze(conns, 'x', {}, undefined, limits), /no full response in 0 s/);
+  // e.test asked for 120 s (Retry-After); f.test sits out 400 ms.
+  await assert.rejects(analyze(conns, 'x', {}, undefined, limits), /Every provider is cooling down after failures\. Next try in 1 s\./);
+  assert.deepEqual(calls, ['e.test|limited', 'f.test|slow']);
+  await new Promise((r) => setTimeout(r, 450));
+  await assert.rejects(analyze(conns, 'x', {}, undefined, limits));
+  assert.deepEqual(calls, ['e.test|limited', 'f.test|slow', 'f.test|slow']);
+});
+
+test('analyze: cancelling stops the chain', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', fakeFetch(calls));
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), 50);
+  await assert.rejects(analyze([conn('g.test', 'slow'), conn('h.test', 'ok')], 'x', {}, ctrl.signal), { name: 'AbortError' });
+  assert.deepEqual(calls, ['g.test|slow']);
 });

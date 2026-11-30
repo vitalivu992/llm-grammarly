@@ -1,6 +1,6 @@
 // Service worker: owns settings and every network call to the LLM.
-import { analyze } from './lib/llm.js';
-import { PROVIDERS, connectionFor, loadSettings } from './lib/config.js';
+import { analyze, cooldown } from './lib/llm.js';
+import { connectionFor, loadSettings, usableConnections } from './lib/config.js';
 
 // Ollama answers 403 to requests carrying a chrome-extension:// Origin unless
 // OLLAMA_ORIGINS is set. Strip Origin from this extension's own requests to local
@@ -26,6 +26,25 @@ async function installLocalOriginRule() {
 }
 installLocalOriginRule();
 
+// Cool-downs outlive the service worker (stopped when idle) but not the browser session.
+const cooldownsLoaded = chrome.storage.session.get('cooldowns').then(({ cooldowns }) => {
+  for (const [k, until] of Object.entries(cooldowns || {})) cooldown.set(k, until);
+});
+function saveCooldowns() {
+  const live = [...cooldown].filter(([, until]) => until > Date.now());
+  return chrome.storage.session.set({ cooldowns: Object.fromEntries(live) });
+}
+
+// New keys, models or order deserve a fresh try.
+chrome.storage.onChanged.addListener((changes, area) => {
+  const s = changes.settings;
+  const conn = (v) => JSON.stringify([v?.connections, v?.chain, v?.provider]);
+  if (area === 'local' && s && conn(s.oldValue) !== conn(s.newValue)) {
+    cooldown.clear();
+    saveCooldowns();
+  }
+});
+
 // One in-flight analysis per frame: a newer request cancels the older one.
 const inflight = new Map();
 
@@ -36,8 +55,9 @@ async function handleAnalyze(msg, sender) {
   inflight.set(key, ctrl);
   try {
     const settings = await loadSettings();
-    const conn = connectionFor(settings);
-    if (PROVIDERS[conn.provider]?.needsKey && !conn.apiKey) {
+    await cooldownsLoaded;
+    const conns = usableConnections(settings);
+    if (!conns.length) {
       return { error: 'Add your API key in the extension options.', needsSetup: true };
     }
     const opts = {
@@ -46,12 +66,16 @@ async function handleAnalyze(msg, sender) {
       formality: msg.formality ?? settings.formality,
       dialect: settings.dialect,
     };
-    const result = await analyze(conn, msg.text, opts, ctrl.signal);
+    const result = await analyze(conns, msg.text, opts, ctrl.signal, {
+      cooldownMs: settings.cooldownMin * 60000,
+      timeoutMs: settings.timeoutSec * 1000,
+    });
     return { ok: true, ...result };
   } catch (e) {
     if (e.name === 'AbortError') return { aborted: true };
     return { error: e.message || String(e) };
   } finally {
+    saveCooldowns();
     if (inflight.get(key) === ctrl) inflight.delete(key);
   }
 }
