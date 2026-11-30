@@ -81,6 +81,19 @@ test('contenteditable: edits keep formatting', async () => {
   assert.equal((await page.innerText('#ce')).trim().replace(/\s+/g, ' '), 'We have the plan ready now.');
 });
 
+test('contenteditable: Grammarly opt-out (Atlassian editor) still gets a badge', async () => {
+  // Jira/Confluence mark their ProseMirror editor data-gramm="false" to keep Grammarly out.
+  await freshPage();
+  await page.click('#atl strong');
+  await page.keyboard.press('End');
+  await page.keyboard.type(' ');
+  await badge().and(page.locator('[data-state="issues"]')).waitFor({ timeout: 10000 });
+  await badge().click();
+  await panel().getByRole('button', { name: /Apply 2 changes/ }).click();
+  assert.match(await page.innerHTML('#atl'), /<strong>the<\/strong>/);
+  assert.match((await page.innerText('#atl')).replace(/\s+/g, ' '), /We have the plan\./);
+});
+
 test('iframe: fields inside frames get their own badge', async () => {
   await freshPage();
   const frame = page.frameLocator('#frame');
@@ -125,10 +138,15 @@ test('fallback model answers when the primary fails', async () => {
   await configure(browser.sw, settingsFor());
 });
 
-test('no badge on password fields or disabled sites', async () => {
+test('no badge on password fields, data-penwright="off" or disabled sites', async () => {
   await freshPage();
   await page.click('#pw');
   await page.keyboard.type('secret teh');
+  await page.waitForTimeout(800);
+  assert.equal(await badgeVisible(), false);
+
+  await page.click('#off');
+  await page.keyboard.type(' teh teh teh');
   await page.waitForTimeout(800);
   assert.equal(await badgeVisible(), false);
 
