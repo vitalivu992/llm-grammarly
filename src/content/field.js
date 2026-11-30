@@ -8,7 +8,9 @@
   // Find the editable element we should attach to for an event target, or null.
   function resolve(el) {
     if (!el || el.nodeType !== 1) return null;
-    if (el.closest?.('[data-gramm="false"], [data-penwright="off"]')) return null;
+    // Only our own opt-out. data-gramm="false" is aimed at Grammarly, whose in-field
+    // overlay breaks rich editors; Atlassian sets it on every Jira/Confluence editor.
+    if (el.closest?.('[data-penwright="off"]')) return null;
     if (el.closest?.(CODE_EDITORS)) return null;
     if (el.tagName === 'TEXTAREA') return el.readOnly || el.disabled ? null : el;
     if (el.tagName === 'INPUT') {
