@@ -10,8 +10,9 @@
 
 ## Corrections
 
-Focus any text area, text input, or rich-text editor. A small square badge appears in
-the bottom-right corner of the field.
+Focus any text area, text input, or rich-text editor and start typing. Once the field
+holds at least 8 words, a small square badge appears in the bottom-right corner of the
+field. Below 8 words there is no badge and no auto-check.
 
 | Badge | Meaning |
 |---|---|
