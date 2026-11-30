@@ -76,6 +76,7 @@ The toolbar button shows the active provider and model, and lets you:
 |---|---|---|
 | Provider, base URL, API key, model | OpenRouter | See [providers](providers.md). Each provider remembers its own values. |
 | Fallback model | `deepseek/deepseek-v4.1-flash` on OpenRouter | Used when the main model fails. |
+| Reset to defaults | | Restores the selected provider's base URL, model, and fallback model. Your API key is kept. |
 | Check as I type | on | |
 | Pause before checking | 1200 ms | How long after the last keystroke. |
 | Minimum length | 12 characters | Shorter text is not sent automatically. |
@@ -112,6 +113,7 @@ Theme** switches to GitHub light, which stays light in dark mode.
 | `ZDR violation` / `0 endpoints … guardrail restrictions` (OpenRouter) | Your privacy settings exclude free models. Keep a fallback model set, or allow free providers in OpenRouter's privacy settings. See [providers](providers.md#openrouter). |
 | `429` errors | Rate limited. Set a fallback model, or raise the pause before checking. |
 | "Cannot reach http://localhost…" | The local server isn't running, or the base URL/port is wrong. |
+| A provider stopped working after you changed its settings | Press **Reset to defaults** in options, then Test connection. |
 | "Penwright was updated. Reload this page." | The extension was reloaded; refresh the tab. |
 | No badge on a site | Check the popup (the site may be disabled) and the ignored-field list above. Pages like `chrome://` and the Chrome Web Store don't allow extensions. |
 | Badge appears but Apply does nothing | The editor rejects programmatic edits; the text is on your clipboard, paste it. |
