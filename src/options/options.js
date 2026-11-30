@@ -75,6 +75,15 @@ $('provider').addEventListener('change', async (e) => {
 });
 for (const id of ['baseUrl', 'apiKey', 'model', 'fallbackModel']) $(id).addEventListener('change', saveConnection);
 
+// Drop the saved base URL, model and fallback so the provider preset applies again. Keep the key.
+$('resetConnection').addEventListener('click', async () => {
+  const { [settings.provider]: saved, ...others } = settings.connections || {};
+  const kept = saved?.apiKey ? { [settings.provider]: { apiKey: saved.apiKey } } : {};
+  await persist({ connections: { ...others, ...kept } });
+  fillConnection();
+  showResult('Restored the default base URL, model and fallback model. Your API key was kept.');
+});
+
 $('toggleKey').addEventListener('click', () => {
   const show = $('apiKey').type === 'password';
   $('apiKey').type = show ? 'text' : 'password';
