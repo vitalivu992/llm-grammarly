@@ -11,6 +11,7 @@ const settingsFor = (extra = {}) => ({
   autoCheck: true,
   delayMs: 300,
   minChars: 5,
+  minWords: 1,
   tone: 'neutral',
   formality: 3,
   disabledSites: [],
@@ -135,6 +136,24 @@ test('fallback model answers when the primary fails', async () => {
   await badge().click();
   assert.equal(await panel().locator('.model').textContent(), 'mock');
   assert.deepEqual(mock.requests.slice(before).map((r) => r.model), ['broken', 'mock']);
+  await configure(browser.sw, settingsFor());
+});
+
+test('badge appears only once the field has enough words', async () => {
+  await configure(browser.sw, settingsFor({ minWords: 8 }));
+  await freshPage();
+  await page.click('#ta');
+  await page.waitForTimeout(300);
+  assert.equal(await badgeVisible(), false);
+  await page.keyboard.type('I has went to teh store');
+  await page.waitForTimeout(800);
+  assert.equal(await badgeVisible(), false);
+  await page.keyboard.type(' with my friends yesterday.');
+  await assert.doesNotReject(badge().waitFor({ timeout: 10000 }));
+  // Deleting words back below the threshold hides it again.
+  await page.fill('#ta', 'Too short now.');
+  await page.waitForTimeout(800);
+  assert.equal(await badgeVisible(), false);
   await configure(browser.sw, settingsFor());
 });
 
