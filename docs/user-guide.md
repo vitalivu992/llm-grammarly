@@ -92,8 +92,13 @@ Text longer than 8,000 characters is not checked.
 - read-only and disabled fields
 - code editors: Monaco (VS Code web), CodeMirror, Ace
 - contenteditable regions with `spellcheck="false"`
-- anything inside an element with `data-gramm="false"` or `data-penwright="off"`
-  (site authors can use these to opt out)
+- anything inside an element with `data-penwright="off"` (site authors can use this
+  to opt out)
+
+Grammarly's `data-gramm="false"` opt-out is not honoured. Sites such as Jira and
+Confluence set it on their editors to keep Grammarly's in-field overlay out, and
+Penwright draws its badge outside the field. To skip a site, add it under
+**Options → Disabled on**.
 
 ## Themes and dark mode
 

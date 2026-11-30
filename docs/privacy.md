@@ -20,7 +20,7 @@ What that provider does with the text is governed by its own policy. Local provi
 (Ollama, LM Studio, Unsloth Studio) keep everything on your machine.
 
 Penwright never reads password fields, and skips code editors and fields that opt out
-with `data-gramm="false"` or `data-penwright="off"`. You can turn it off per site.
+with `data-penwright="off"`. You can turn it off per site.
 
 ## What is stored
 
