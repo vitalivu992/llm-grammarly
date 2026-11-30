@@ -159,6 +159,33 @@ test('options page: test connection and model list', async () => {
   await p.close();
 });
 
+test('options page: reset restores provider defaults and keeps the key', async () => {
+  const p = await browser.context.newPage();
+  await p.goto(`chrome-extension://${browser.extId}/options/options.html`);
+  await p.selectOption('#provider', 'openrouter');
+  await p.waitForFunction(() => document.getElementById('model').value === 'openrouter/free', null, { timeout: 3000 });
+  await p.fill('#apiKey', 'sk-test');
+  await p.dispatchEvent('#apiKey', 'change');
+  await p.fill('#baseUrl', '');
+  await p.dispatchEvent('#baseUrl', 'change');
+  await p.fill('#model', 'broken/model');
+  await p.dispatchEvent('#model', 'change');
+  await p.fill('#fallbackModel', '');
+  await p.dispatchEvent('#fallbackModel', 'change');
+  await p.click('#resetConnection');
+  await p.locator('#testResult', { hasText: 'Restored the default' }).waitFor();
+  assert.equal(await p.inputValue('#baseUrl'), 'https://openrouter.ai/api/v1');
+  assert.equal(await p.inputValue('#model'), 'openrouter/free');
+  assert.equal(await p.inputValue('#fallbackModel'), 'deepseek/deepseek-v4.1-flash');
+  assert.equal(await p.inputValue('#apiKey'), 'sk-test');
+  // Survives a reload, so the stored settings were reset too.
+  await p.reload();
+  assert.equal(await p.inputValue('#model'), 'openrouter/free');
+  assert.equal(await p.inputValue('#apiKey'), 'sk-test');
+  await p.close();
+  await configure(browser.sw, settingsFor());
+});
+
 test('theme: chosen in options, applied live to the in-page panel', async () => {
   await freshPage();
   await page.click('#ta');
