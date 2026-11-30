@@ -23,7 +23,7 @@ const FIXES = [
 const REWRITES = { 'hey can u send the file asap': 'Hello, could you please send the file as soon as possible?' };
 
 // Behaves like Ollama: rejects requests that carry a chrome-extension:// Origin.
-// `respond(system, text)` may return { text, edits } to script the model's reply.
+// `respond(system, text)` may return (or resolve to) { text, edits } to script the model's reply.
 export function startMock({ page = PAGE, respond } = {}) {
   const requests = [];
   const server = http.createServer(async (req, res) => {
@@ -51,7 +51,7 @@ export function startMock({ page = PAGE, respond } = {}) {
       const text = messages[1].content.replace(/^<text>\n/, '').replace(/\n<\/text>$/, '');
       let out = text;
       let edits = [];
-      const scripted = respond?.(messages[0].content, text);
+      const scripted = await respond?.(messages[0].content, text);
       if (scripted) {
         ({ text: out, edits = [] } = scripted);
       } else if (/Rewrite the user's text/.test(messages[0].content)) {
