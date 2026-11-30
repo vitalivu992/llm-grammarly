@@ -19,6 +19,8 @@ globalThis.PWShared = {
     autoCheck: true,
     delayMs: 1200,
     minChars: 12,
+    // The badge stays hidden (and auto-check waits) until the field has this many words.
+    minWords: 8,
     tone: 'neutral',
     formality: 3,
     dialect: '',

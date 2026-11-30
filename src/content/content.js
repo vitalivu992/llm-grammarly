@@ -34,6 +34,7 @@
     }
   }
   const disabled = () => settings.disabledSites.includes(site);
+  const words = (text) => text.match(/\S+/g)?.length ?? 0;
 
   // ---------- DOM ----------
   const host = document.createElement('penwright-root');
@@ -125,7 +126,7 @@
     if (!el) return;
     const st = stateOf(el);
     const text = getText(el);
-    if (!text.trim() || (!force && text.trim().length < settings.minChars)) {
+    if (!text.trim() || (!force && (text.trim().length < settings.minChars || words(text) < settings.minWords))) {
       st.status = 'idle';
       st.text = text;
       return render();
@@ -281,7 +282,7 @@
       return `<div class="empty"><span class="mark">✓</span><strong>Looks good</strong>No corrections suggested.</div>`;
     if (st.status === 'issues') return resultHtml(st, 'Suggested text');
     return `<div class="empty"><strong>Nothing checked yet</strong>${
-      settings.autoCheck ? `Penwright checks after you pause typing (${settings.minChars}+ characters).` : 'Auto-check is off.'
+      settings.autoCheck ? `Penwright checks after you pause typing (${settings.minWords}+ words, ${settings.minChars}+ characters).` : 'Auto-check is off.'
     }<p style="margin-top:12px"><button class="btn primary" data-action="check">Check now</button></p></div>`;
   }
 
@@ -311,7 +312,7 @@
   }
 
   function renderBadge() {
-    if (!field || disabled()) {
+    if (!field || disabled() || (!panelOpen && words(getText(field)) < settings.minWords)) {
       badge.hidden = true;
       return;
     }
