@@ -92,6 +92,8 @@ Text longer than 8,000 characters is not checked.
 - passwords and other non-text inputs (email, number, date…)
 - read-only and disabled fields
 - code editors: Monaco (VS Code web), CodeMirror, Ace
+- web terminals built on xterm.js (ttyd, VS Code web terminal, and similar). The rest
+  of the page still gets checked.
 - contenteditable regions with `spellcheck="false"`
 - anything inside an element with `data-penwright="off"` (site authors can use this
   to opt out)

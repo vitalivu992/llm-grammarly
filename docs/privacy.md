@@ -19,7 +19,7 @@ configure**, and shows its suggestions. It has no server of its own.
 What that provider does with the text is governed by its own policy. Local providers
 (Ollama, LM Studio, Unsloth Studio) keep everything on your machine.
 
-Penwright never reads password fields, and skips code editors and fields that opt out
+Penwright never reads password fields, and skips code editors, web terminals and fields that opt out
 with `data-penwright="off"`. You can turn it off per site.
 
 ## What is stored
