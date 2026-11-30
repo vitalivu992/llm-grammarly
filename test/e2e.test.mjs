@@ -138,7 +138,7 @@ test('fallback model answers when the primary fails', async () => {
   await configure(browser.sw, settingsFor());
 });
 
-test('no badge on password fields, data-penwright="off" or disabled sites', async () => {
+test('no badge on password fields, data-penwright="off", web terminals or disabled sites', async () => {
   await freshPage();
   await page.click('#pw');
   await page.keyboard.type('secret teh');
@@ -147,6 +147,11 @@ test('no badge on password fields, data-penwright="off" or disabled sites', asyn
 
   await page.click('#off');
   await page.keyboard.type(' teh teh teh');
+  await page.waitForTimeout(800);
+  assert.equal(await badgeVisible(), false);
+
+  await page.click('#term');
+  await page.keyboard.type('git comit -m teh');
   await page.waitForTimeout(800);
   assert.equal(await badgeVisible(), false);
 

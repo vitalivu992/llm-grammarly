@@ -13,6 +13,7 @@ export const PAGE = `<!doctype html><html><body style="font:16px sans-serif;padd
 <div id="ce" contenteditable="true" style="border:1px solid #999;min-height:60px;width:500px"><p>We has <b>teh</b> plan ready now.</p></div><br>
 <div id="atl" class="ProseMirror" role="textbox" data-gramm="false" translate="no" contenteditable="true" style="border:1px solid #999;min-height:60px;width:500px"><p>Two cases:</p><ol><li><p>We has <strong>teh</strong> plan.</p></li></ol></div><br>
 <div id="off" data-penwright="off" contenteditable="true" style="border:1px solid #999;min-height:40px;width:500px"><p>Opted out.</p></div><br>
+<div class="terminal xterm"><textarea id="term" class="xterm-helper-textarea" rows="2" cols="60"></textarea></div><br>
 <iframe id="frame" style="width:520px;height:120px" srcdoc="<textarea id='inner' rows='3' cols='50'></textarea>"></iframe>
 </body></html>`;
 
