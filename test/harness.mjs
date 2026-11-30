@@ -11,6 +11,8 @@ export const PAGE = `<!doctype html><html><body style="font:16px sans-serif;padd
 <textarea id="ta2" rows="5" cols="60"></textarea><br><br>
 <input id="pw" type="password"><br><br>
 <div id="ce" contenteditable="true" style="border:1px solid #999;min-height:60px;width:500px"><p>We has <b>teh</b> plan ready now.</p></div><br>
+<div id="atl" class="ProseMirror" role="textbox" data-gramm="false" translate="no" contenteditable="true" style="border:1px solid #999;min-height:60px;width:500px"><p>Two cases:</p><ol><li><p>We has <strong>teh</strong> plan.</p></li></ol></div><br>
+<div id="off" data-penwright="off" contenteditable="true" style="border:1px solid #999;min-height:40px;width:500px"><p>Opted out.</p></div><br>
 <iframe id="frame" style="width:520px;height:120px" srcdoc="<textarea id='inner' rows='3' cols='50'></textarea>"></iframe>
 </body></html>`;
 
