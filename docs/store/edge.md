@@ -91,8 +91,8 @@ stored, and why each permission is needed.
 Penwright is a lightweight, open-source writing assistant that runs on the language model you choose. Type in any text field and Penwright checks your text when you pause, shows each fix as a word-level diff, and writes back only the changes you keep. A second tab rewrites your text in the tone and formality you pick.
 
 YOUR MODEL, YOUR KEY
-• Works with OpenRouter (free models out of the box, with a low-cost fallback when they are busy), OpenAI, DeepSeek, and local servers: Ollama, LM Studio, and Unsloth Studio.
-• Any OpenAI-compatible endpoint also works: vLLM, llama.cpp, LiteLLM, Groq, Together, a company gateway, and more.
+• Connect to a cloud provider or to a model running on your own computer. The default setup uses free models, with a low-cost fallback when they are busy.
+• Any OpenAI-compatible endpoint works, including self-hosted servers and company gateways.
 • Each provider remembers its own URL, key, and model, so you can switch without retyping. A fallback model answers when the main one fails or is rate limited.
 • Run a local model and your text never leaves your computer.
 
@@ -121,7 +121,7 @@ PRIVATE BY DESIGN
 
 GETTING STARTED
 1. Install Penwright. The options page opens.
-2. Pick a provider and paste your API key (not needed for Ollama or LM Studio). A free OpenRouter key is enough to start.
+2. Pick a provider and paste your API key (not needed for a local server). A free OpenRouter key is enough to start.
 3. Press Test connection, then start typing in any text field.
 
 Penwright is free and MIT-licensed. It uses your own provider account; any usage costs are between you and that provider.
