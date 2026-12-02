@@ -159,8 +159,19 @@ $('disabledSites').addEventListener('change', (e) =>
   persist({ disabledSites: e.target.value.split(/\s+/).map((s) => s.trim().toLowerCase()).filter(Boolean) }),
 );
 
+// Set by the service worker when the model is rate limited and nothing else answered.
+async function showNotice() {
+  const { notice } = await chrome.storage.local.get('notice');
+  if (notice?.kind !== 'rateLimit' || notice.seen) return;
+  const label = PROVIDERS[notice.provider]?.label || notice.provider;
+  $('notice').innerHTML = `<b>${esc(label)} is rate limited</b> and no fallback model answered: ${esc(notice.message)}<br>To keep checking, add an API key, set a fallback model, or choose another provider.`;
+  $('notice').hidden = false;
+  await chrome.storage.local.set({ notice: { ...notice, seen: true } });
+}
+
 // Keep in sync with changes made from the popup or the in-page panel.
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.notice) showNotice();
   if (area === 'local' && changes.settings && document.activeElement === document.body) {
     settings = { ...settings, ...changes.settings.newValue };
     fillGeneral();
@@ -169,3 +180,4 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 fillConnection();
 fillGeneral();
+showNotice();

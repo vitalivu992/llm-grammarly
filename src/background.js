@@ -26,6 +26,21 @@ async function installLocalOriginRule() {
 }
 installLocalOriginRule();
 
+// When the model is rate limited and no fallback could answer, open the options
+// page (at most once per NOTICE_MS) so the user sees what to configure.
+const NOTICE_MS = 10 * 60 * 1000;
+
+function isRateLimit(e) {
+  return e.status === 429 || /rate.?limit|too many requests/i.test(e.message || '');
+}
+
+async function openOptionsForLimit(conn, message) {
+  const { notice } = await chrome.storage.local.get('notice');
+  if (notice?.at > Date.now() - NOTICE_MS) return;
+  await chrome.storage.local.set({ notice: { kind: 'rateLimit', provider: conn.provider, message, at: Date.now() } });
+  chrome.runtime.openOptionsPage();
+}
+
 // One in-flight analysis per frame: a newer request cancels the older one.
 const inflight = new Map();
 
@@ -34,9 +49,10 @@ async function handleAnalyze(msg, sender) {
   inflight.get(key)?.abort();
   const ctrl = new AbortController();
   inflight.set(key, ctrl);
+  let conn;
   try {
     const settings = await loadSettings();
-    const conn = connectionFor(settings);
+    conn = connectionFor(settings);
     if (PROVIDERS[conn.provider]?.needsKey && !conn.apiKey) {
       return { error: 'Add your API key in the extension options.', needsSetup: true };
     }
@@ -50,6 +66,13 @@ async function handleAnalyze(msg, sender) {
     return { ok: true, ...result };
   } catch (e) {
     if (e.name === 'AbortError') return { aborted: true };
+    if (conn && isRateLimit(e)) {
+      await openOptionsForLimit(conn, e.message);
+      return {
+        error: `${e.message}. The model is rate limited. Add an API key, set a fallback model, or choose another provider in the options.`,
+        needsSetup: true,
+      };
+    }
     return { error: e.message || String(e) };
   } finally {
     if (inflight.get(key) === ctrl) inflight.delete(key);

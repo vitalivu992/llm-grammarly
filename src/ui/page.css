@@ -74,6 +74,7 @@ input[type="checkbox"] { accent-color: var(--bar); width: 16px; height: 16px; }
   background: var(--cream); border-left: 3px solid var(--gold); padding: 9px 12px; border-radius: 2px;
   color: var(--copy); font-size: 13px; margin: 4px 0 14px;
 }
+.callout.warn { border-left-color: var(--danger); }
 .result { margin-top: 12px; padding: 9px 12px; border-left: 3px solid var(--ok); background: var(--inset); font-size: 13px; overflow-wrap: anywhere; }
 .result.bad { border-left-color: var(--danger); color: var(--danger); }
 .status { color: var(--ok); font-size: 12px; min-height: 18px; }
