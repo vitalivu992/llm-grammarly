@@ -148,11 +148,13 @@ listing.
 
 | Store | Secret | Where to get it |
 |---|---|---|
-| Chrome | `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` | Google Cloud OAuth client (Desktop app) with the Chrome Web Store API enabled. |
-| Chrome | `CWS_REFRESH_TOKEN` | OAuth consent for scope `https://www.googleapis.com/auth/chromewebstore` ([guide](https://developer.chrome.com/docs/webstore/using-api)). |
+| Chrome | `CWS_SERVICE_ACCOUNT_KEY` | JSON key of a Google Cloud service account, in a project with the Chrome Web Store API enabled. Add the service account's email in the developer dashboard → Account ([guide](https://developer.chrome.com/docs/webstore/service-accounts)). One service account per publisher; it can publish every item of that publisher. |
 | Chrome | `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID` | Developer dashboard → Account, and the item's ID. |
 | Edge | `EDGE_CLIENT_ID`, `EDGE_API_KEY`, `EDGE_PRODUCT_ID` | Partner Center → Microsoft Edge → Publish API (API keys expire; renew them there). |
 | Firefox | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` | [addons.mozilla.org/developers/addon/api/key](https://addons.mozilla.org/developers/addon/api/key/). |
+
+The Chrome secrets other than `CWS_EXTENSION_ID` can be organization secrets, shared by
+every extension of the same publisher; set `CWS_EXTENSION_ID` per repository.
 
 ## Contributing
 
