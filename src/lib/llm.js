@@ -19,6 +19,8 @@ function headers(cfg) {
   if (cfg.provider === 'openrouter') {
     h['X-Title'] = 'Penwright';
   }
+  // Without it, ClinePass nests non-streaming replies under `data` instead of `choices`.
+  if (cfg.provider === 'clinepass') h['X-Response-Format'] = 'openai';
   return h;
 }
 

@@ -8,10 +8,19 @@ let settings = await loadSettings();
 const NOTES = {
   openrouter:
     '<b>openrouter/free</b> picks any free model that is up; when it fails or is rate limited, Penwright retries with the fallback (DeepSeek v4.1 Flash, about $0.05 per million input tokens). Free models are unavailable if your OpenRouter <a href="https://openrouter.ai/settings/privacy" target="_blank">privacy settings</a> require zero data retention; the fallback then handles every request.',
+  kilo: '<b>kilo-auto/free</b> routes to a free model and works without a key (rate limited). Add the API key from your profile page at app.kilo.ai for paid models and higher limits.',
+  commandcode: 'API access needs a Command Code plan that includes the Provider API. Press Load models for the live list, including free <code>:free</code> models.',
+  clinepass: 'Needs a ClinePass subscription. Create the key under Settings → API Keys at app.cline.bot. Type a ClinePass model id; they start with <code>cline-pass/</code>, for example <code>cline-pass/glm-5.3-flash</code>. Load models lists Cline’s pay-as-you-go models, which use Cline credits instead of the pass.',
+  zai: 'Uses your GLM Coding Plan quota. Coding Plan keys work only with this coding endpoint. Enter a GLM model id or press Load models.',
+  moonshot: 'Press Load models and pick a Kimi model.',
+  groq: 'Press Load models and pick a model. Groq has a free tier with rate limits.',
+  cerebras: 'Press Load models and pick a model. Cerebras has a free tier with rate limits.',
+  gemini: 'Uses Gemini’s OpenAI-compatible endpoint. Press Load models and pick a Flash model for fast checks.',
+  mistral: 'Press Load models and pick a model, for example a small one for fast checks.',
   ollama: 'Run <code>ollama serve</code>, pull a model (e.g. <code>ollama pull qwen3:4b</code>), then press Load models.',
   lmstudio: 'In LM Studio, start the local server (Developer tab) and load a model, then press Load models.',
   unsloth: 'Start <code>unsloth studio</code>. Create an API key under Settings → API (starts with <code>sk-unsloth-</code>).',
-  custom: 'Any server that implements the OpenAI <code>/chat/completions</code> API (vLLM, llama.cpp server, LiteLLM, Groq, Together…).',
+  custom: 'Any server that implements the OpenAI <code>/chat/completions</code> API (vLLM, llama.cpp server, LiteLLM, Together, Fireworks…).',
 };
 
 for (const [id, p] of Object.entries(PROVIDERS)) $('provider').add(new Option(p.label, id));

@@ -102,3 +102,28 @@ test('config: every provider has a base URL except custom', () => {
   assert.equal(saved.apiKey, 'k');
   assert.equal(saved.model, 'm');
 });
+
+test('llm: ClinePass gets the OpenAI response format header, Kilo free needs no key', async () => {
+  const { analyze } = await import('../src/lib/llm.js');
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url, headers: init.headers });
+    const content = JSON.stringify({ text: 'Fine.' });
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
+  };
+  try {
+    for (const provider of ['clinepass', 'kilo']) {
+      const p = PROVIDERS[provider];
+      await analyze({ provider, baseUrl: p.baseUrl, apiKey: provider === 'kilo' ? '' : 'k', model: p.model }, 'Fine.');
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.equal(sent[0].url, 'https://api.cline.bot/api/v1/chat/completions');
+  assert.equal(sent[0].headers['X-Response-Format'], 'openai');
+  assert.equal(sent[1].url, 'https://ai-gateway.kilo.ai/api/v1/chat/completions');
+  assert.equal(sent[1].headers['X-Response-Format'], undefined);
+  assert.equal(sent[1].headers.Authorization, undefined);
+  assert.equal(PROVIDERS.kilo.needsKey, false);
+});
