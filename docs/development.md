@@ -115,6 +115,9 @@ npm run icons          # src/icons/*.png
 Versions live in git tags (`vX.Y.Z`); the `version` in `src/manifest.json` and
 `package.json` is stamped by CI at build time, so do not bump it by hand.
 
+- **Pull request into `master`/`main`**: the `pr` workflow runs the tests and builds the
+  packages (uploaded as the `packages` artifact) without tagging or publishing. Make
+  `pr / check (pull_request)` a required status check to block merging on a failure.
 - **Push to `master`/`main`**: the `release` workflow computes the next patch version from
   the latest tag, tests and packages it, and, if that succeeds, tags the commit and
   submits it to all three stores. Each store is a separate job, so one failing store does
