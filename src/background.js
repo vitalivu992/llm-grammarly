@@ -81,6 +81,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== 'install') return;
-  const settings = await loadSettings();
-  if (!connectionFor(settings).apiKey) chrome.runtime.openOptionsPage();
+  const conn = connectionFor(await loadSettings());
+  if (PROVIDERS[conn.provider]?.needsKey && !conn.apiKey) chrome.runtime.openOptionsPage();
 });

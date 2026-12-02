@@ -91,14 +91,19 @@ test('buildMessages: check vs rewrite', () => {
   assert.match(r[0].content, /British English/);
 });
 
-test('config: every provider has a base URL except custom', () => {
+test('config: presets, keyless Kilo default, per-provider overrides', () => {
   for (const [id, p] of Object.entries(PROVIDERS)) {
     if (id !== 'custom') assert.match(p.baseUrl, /^https?:\/\//, id);
   }
-  const c = connectionFor(DEFAULTS);
+  const d = connectionFor(DEFAULTS);
+  assert.equal(d.provider, 'kilo');
+  assert.equal(d.model, 'kilo-auto/free');
+  assert.equal(PROVIDERS.kilo.needsKey, false);
+  assert.equal(DEFAULTS.autoCheck, false);
+  const c = connectionFor({ ...DEFAULTS, provider: 'openrouter' });
   assert.equal(c.model, 'openrouter/free');
   assert.equal(c.fallbackModel, 'deepseek/deepseek-v4.1-flash');
-  const saved = connectionFor({ ...DEFAULTS, connections: { openrouter: { apiKey: 'k', model: 'm' } } });
+  const saved = connectionFor({ ...DEFAULTS, provider: 'openrouter', connections: { openrouter: { apiKey: 'k', model: 'm' } } });
   assert.equal(saved.apiKey, 'k');
   assert.equal(saved.model, 'm');
 });

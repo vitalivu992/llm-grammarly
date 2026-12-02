@@ -13,10 +13,12 @@ globalThis.PWShared = {
   ],
   FORMALITY: ['Very casual', 'Casual', 'Neutral', 'Formal', 'Very formal'],
   DEFAULTS: {
-    provider: 'openrouter',
+    // Kilo Gateway's free model needs no key, so a fresh install works right away.
+    provider: 'kilo',
     // Per-provider connection settings, so switching providers keeps each key.
     connections: {},
-    autoCheck: true,
+    // Off by default: the shared free model is rate limited, so check on badge click.
+    autoCheck: false,
     delayMs: 1200,
     minChars: 12,
     tone: 'neutral',
