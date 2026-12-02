@@ -10,6 +10,15 @@ so you can switch between them without retyping.
 | OpenRouter | `https://openrouter.ai/api/v1` | `openrouter/free` → fallback `deepseek/deepseek-v4.1-flash` | required |
 | OpenAI | `https://api.openai.com/v1` | `gpt-6-luna` | required |
 | DeepSeek | `https://api.deepseek.com` | `deepseek-flash` | required |
+| Kilo Gateway (Kilo Code) | `https://ai-gateway.kilo.ai/api/v1` | `kilo-auto/free` | optional for free models |
+| Command Code | `https://api.commandcode.ai/provider/v1` | `deepseek/deepseek-v4-flash` | required |
+| ClinePass (Cline) | `https://api.cline.bot/api/v1` | `cline-pass/deepseek-v4.1-flash` | required |
+| Z.ai GLM Coding Plan | `https://api.z.ai/api/coding/paas/v4` | enter a GLM model id | required |
+| Moonshot (Kimi) | `https://api.moonshot.ai/v1` | choose with *Load models* | required |
+| Groq | `https://api.groq.com/openai/v1` | choose with *Load models* | required |
+| Cerebras | `https://api.cerebras.ai/v1` | choose with *Load models* | required |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | choose with *Load models* | required |
+| Mistral | `https://api.mistral.ai/v1` | choose with *Load models* | required |
 | Ollama | `http://localhost:11434/v1` | choose with *Load models* | none |
 | LM Studio | `http://localhost:1234/v1` | choose with *Load models* | none |
 | Unsloth Studio | `http://localhost:8888/v1` | choose with *Load models* | `sk-unsloth-…` |
@@ -22,6 +31,10 @@ rejection) or output that isn't the expected JSON, Penwright sends the same requ
 the fallback model. After a failure the main model is skipped for 5 minutes, so a model
 that is down doesn't add a failed round trip to every check. The panel header shows
 which model answered.
+
+If a check still ends in a rate limit (`429`) because there is no fallback model, or
+the fallback is rate limited too, Penwright opens the options page with a notice
+saying what to change. It does this at most once every 10 minutes.
 
 ## OpenRouter
 
@@ -53,6 +66,41 @@ leaves the temperature at the model default (current OpenAI models reject other 
 
 Get a key at <https://platform.deepseek.com/api_keys>. `deepseek-flash` is the current
 fast model; `deepseek-v4-pro` is the larger one.
+
+## Kilo Gateway (Kilo Code)
+
+The default provider. The gateway behind Kilo Code. Its default model `kilo-auto/free` routes each request to a free
+model and works without a key (about 200 requests per hour per IP). For paid models and
+higher limits, sign in at <https://app.kilo.ai>, open **Your Profile** on your personal
+account, and copy the API key at the bottom of the page. Model ids follow OpenRouter's
+`vendor/model` form; *Load models* lists them.
+
+## Command Code
+
+Uses the Command Code Provider API. API access needs a plan that includes it (the free
+Go plan does not). Create a key at <https://commandcode.ai/settings/keys>. *Load models*
+shows the live list, including free `:free` models that are rate limited per day.
+
+## ClinePass (Cline)
+
+ClinePass is Cline's subscription for open-weight coding models. Create a key under
+**Settings → API Keys** at <https://app.cline.bot>. Model ids start with `cline-pass/`,
+for example `cline-pass/glm-5.3-flash` or `cline-pass/qwen3.7-max`. Penwright sends the
+`X-Response-Format: openai` header that ClinePass needs to return the standard OpenAI
+reply shape. Type the model id: *Load models* lists Cline's pay-as-you-go catalog, which
+has no `cline-pass/` ids, and those models use Cline credits instead of the pass.
+
+## Z.ai GLM Coding Plan
+
+Uses the Coding Plan endpoint, so requests count against your plan quota. Coding Plan
+keys work only with this endpoint: the standard `https://api.z.ai/api/paas/v4` bills
+normal API usage instead. Enter a GLM model id from Z.ai's docs.
+
+## Moonshot (Kimi), Groq, Cerebras, Google Gemini, Mistral
+
+Paste the provider's API key (the options page links to its key page), press *Load
+models*, and pick a model. Small, fast models are enough for corrections. Gemini uses
+Google's OpenAI-compatible endpoint.
 
 ## Ollama
 
@@ -87,7 +135,7 @@ Studio is served.
 ## Custom endpoint
 
 Anything that implements OpenAI's `/chat/completions`: vLLM, llama.cpp `llama-server`,
-LiteLLM, LocalAI, Groq, Together, Fireworks, Mistral, a corporate gateway… Enter the
+LiteLLM, LocalAI, Together, Fireworks, OpenCode Zen, a corporate gateway… Enter the
 base URL up to and including `/v1`.
 
 ## Choosing a model
