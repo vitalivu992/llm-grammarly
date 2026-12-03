@@ -227,6 +227,22 @@ test('badge appears only once the field has enough words', async () => {
   await configure(browser.sw, settingsFor());
 });
 
+test('rate limit with no fallback opens the options page with a notice', async () => {
+  await configure(browser.sw, settingsFor({ connections: { ollama: { baseUrl: `http://localhost:${mock.port}/v1`, model: 'limited', fallbackModel: '' } } }));
+  await freshPage();
+  const opened = browser.context.waitForEvent('page', { predicate: (p) => p.url().includes('/options/options.html') });
+  await page.click('#ta');
+  await page.keyboard.type('Please recieve this.');
+  const options = await opened;
+  await options.locator('#notice', { hasText: 'rate limited' }).waitFor();
+  await badge().and(page.locator('[data-state="error"]')).waitFor({ timeout: 10000 });
+  await badge().click();
+  await panel().getByRole('button', { name: 'Open options' }).waitFor();
+  await options.close();
+  await browser.sw.evaluate(() => chrome.storage.local.remove('notice'));
+  await configure(browser.sw, settingsFor());
+});
+
 test('no badge on password fields, data-penwright="off", web terminals or disabled sites', async () => {
   await freshPage();
   await page.click('#pw');

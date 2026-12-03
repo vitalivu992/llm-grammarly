@@ -92,14 +92,19 @@ test('buildMessages: check vs rewrite', () => {
   assert.match(r[0].content, /British English/);
 });
 
-test('config: every provider has a base URL except custom', () => {
+test('config: presets, keyless Kilo default, per-provider overrides', () => {
   for (const [id, p] of Object.entries(PROVIDERS)) {
     if (id !== 'custom') assert.match(p.baseUrl, /^https?:\/\//, id);
   }
-  const c = connectionFor(DEFAULTS);
+  const d = connectionFor(DEFAULTS);
+  assert.equal(d.provider, 'kilo');
+  assert.equal(d.model, 'kilo-auto/free');
+  assert.equal(PROVIDERS.kilo.needsKey, false);
+  assert.equal(DEFAULTS.autoCheck, false);
+  const c = connectionFor({ ...DEFAULTS, provider: 'openrouter' });
   assert.equal(c.model, 'openrouter/free');
   assert.equal(c.fallbackModel, 'deepseek/deepseek-v4.1-flash');
-  const saved = connectionFor({ ...DEFAULTS, connections: { openrouter: { apiKey: 'k', model: 'm' } } });
+  const saved = connectionFor({ ...DEFAULTS, provider: 'openrouter', connections: { openrouter: { apiKey: 'k', model: 'm' } } });
   assert.equal(saved.apiKey, 'k');
   assert.equal(saved.model, 'm');
 });
@@ -197,4 +202,29 @@ test('analyze: cancelling stops the chain', async (t) => {
   setTimeout(() => ctrl.abort(), 50);
   await assert.rejects(analyze([conn('g.test', 'slow'), conn('h.test', 'ok')], 'x', {}, ctrl.signal), { name: 'AbortError' });
   assert.deepEqual(calls, ['g.test|slow']);
+});
+
+test('llm: ClinePass gets the OpenAI response format header, Kilo free needs no key', async () => {
+  const { analyze } = await import('../src/lib/llm.js');
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url, headers: init.headers });
+    const content = JSON.stringify({ text: 'Fine.' });
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
+  };
+  try {
+    for (const provider of ['clinepass', 'kilo']) {
+      const p = PROVIDERS[provider];
+      await analyze([{ provider, baseUrl: p.baseUrl, apiKey: provider === 'kilo' ? '' : 'k', model: p.model }], 'Fine.');
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.equal(sent[0].url, 'https://api.cline.bot/api/v1/chat/completions');
+  assert.equal(sent[0].headers['X-Response-Format'], 'openai');
+  assert.equal(sent[1].url, 'https://ai-gateway.kilo.ai/api/v1/chat/completions');
+  assert.equal(sent[1].headers['X-Response-Format'], undefined);
+  assert.equal(sent[1].headers.Authorization, undefined);
+  assert.equal(PROVIDERS.kilo.needsKey, false);
 });

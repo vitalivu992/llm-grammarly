@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Penwright – LLM writing assistant for your browser</title>
+  <meta name="description" content="Grammar fixes, tone and formality rewrites in any text field, powered by the LLM you choose. Free, open source, no account, no tracking.">
+  <meta name="theme-color" content="#24170e">
+  <meta property="og:title" content="Penwright – LLM writing assistant">
+  <meta property="og:description" content="Grammar fixes, tone and formality rewrites in any text field, powered by the LLM you choose.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/assets/og-440x280.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/icon-128.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/icon-128.png" alt="" width="32" height="32">
+      <span><b>Penwright</b><small>Writing assistant</small></span>
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#providers">Providers</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="label">Free &amp; open source · Chromium &amp; Firefox</p>
+    <h1>Write clearly, with the <em>language model you choose</em>.</h1>
+    <p class="lead">Penwright checks your text in any field when you pause, shows each fix as a
+      word-level diff, and writes back only the changes you keep. A second tab rewrites it in
+      the tone and formality you pick.</p>
+    <div class="actions">
+      <a class="btn btn-gold" href="#install">Add to your browser</a>
+      <a class="btn btn-outline" href="#features">See how it works</a>
+    </div>
+    <p class="note">No account. No Penwright server. No analytics.</p>
+    <img class="shot" src="/assets/screenshot-3.png" width="1280" height="800"
+      alt="Penwright's corrections panel in dark mode next to an email draft, showing each fix as a word-level diff">
+  </div>
+</div>
+
+<main>
+  <section id="features">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">What it does</p>
+        <h2>A writing assistant that stays out of your way</h2>
+        <p>A small badge in the corner of the field shows when Penwright is checking and how many
+          suggestions it found. Click it when you're ready.</p>
+      </div>
+
+      <div class="feature">
+        <div>
+          <p class="label">Corrections</p>
+          <h3>Fix grammar, spelling and punctuation</h3>
+          <p>Edits are kept minimal: Penwright fixes mistakes without rephrasing your writing.</p>
+          <ul>
+            <li>Your whole text with every change marked, plus a card explaining each one.</li>
+            <li>Click any change to skip it. Apply writes the rest back.</li>
+            <li>Ctrl+Z still works and your formatting stays intact.</li>
+            <li>American, British, Australian or Canadian English.</li>
+          </ul>
+        </div>
+        <img class="shot" src="/assets/screenshot-1.png" width="1280" height="800" loading="lazy"
+          alt="Corrections tab listing grammar and spelling fixes with explanations">
+      </div>
+
+      <div class="feature flip">
+        <div>
+          <p class="label">Tone &amp; rewrite</p>
+          <h3>Say it in the right tone</h3>
+          <p>Pick a tone and a formality level, review the rewrite as a diff, then apply or copy it.</p>
+          <ul class="chips">
+            <li>Neutral</li><li>Friendly</li><li>Confident</li><li>Professional</li>
+            <li>Diplomatic</li><li>Concise</li><li>Persuasive</li><li>Empathetic</li>
+          </ul>
+          <p style="margin-top:14px">Five steps from very casual to very formal.</p>
+        </div>
+        <img class="shot" src="/assets/screenshot-2.png" width="1280" height="800" loading="lazy"
+          alt="Tone and rewrite tab with the Professional tone and a formal rewrite of the email">
+      </div>
+
+      <div class="feature">
+        <div>
+          <p class="label">Everywhere you write</p>
+          <h3>Works in the fields you already use</h3>
+          <ul>
+            <li>Text areas, text inputs and rich-text editors, including fields inside iframes.</li>
+            <li>Email, chat, social media, forms and documents.</li>
+            <li>Turn it off for any site in one click, or check only when you click the badge.</li>
+            <li>Skips password fields, code editors and fields that opt out.</li>
+            <li>Espresso-and-gold theme that follows dark mode, or a GitHub-style light theme.</li>
+          </ul>
+        </div>
+        <img class="shot" src="/assets/screenshot-5.png" width="1280" height="800" loading="lazy"
+          alt="Toolbar popup with switches to turn Penwright off for the current site or check only on click">
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Getting started</p>
+        <h2>Up and running in a minute</h2>
+      </div>
+      <div class="grid steps">
+        <div class="card">
+          <h3>Install</h3>
+          <p>Add Penwright to Chrome, Edge, Brave, Arc, Vivaldi, Opera or Firefox. The options page opens.</p>
+        </div>
+        <div class="card">
+          <h3>Pick a provider</h3>
+          <p>Paste your API key, or point it at a local server. A free OpenRouter key is enough to start.</p>
+        </div>
+        <div class="card">
+          <h3>Start typing</h3>
+          <p>Press <b>Test connection</b>, then write in any text field. Penwright checks when you pause.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="providers">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Your model, your key</p>
+        <h2>Bring any OpenAI-compatible model</h2>
+        <p>Each provider remembers its own URL, key and model, so you can switch without retyping.
+          A fallback model answers when the main one fails or is rate limited.</p>
+      </div>
+      <table>
+        <thead><tr><th>Provider</th><th>What you need</th></tr></thead>
+        <tbody>
+          <tr><td>OpenRouter</td><td>An API key. Free models work out of the box, with a low-cost fallback when they're busy.</td></tr>
+          <tr><td>OpenAI</td><td>An API key.</td></tr>
+          <tr><td>DeepSeek</td><td>An API key.</td></tr>
+          <tr><td>Ollama</td><td><code>ollama serve</code> and a pulled model. No <code>OLLAMA_ORIGINS</code> setup needed.</td></tr>
+          <tr><td>LM Studio</td><td>The local server started with a model loaded.</td></tr>
+          <tr><td>Unsloth Studio</td><td><code>unsloth studio</code> and an <code>sk-unsloth-…</code> key.</td></tr>
+          <tr><td>Custom</td><td>Any OpenAI-compatible <code>/v1</code> URL: vLLM, llama.cpp, LiteLLM, Groq, a company gateway…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Private by design</p>
+        <h2>Your text goes only where you send it</h2>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>No middleman</h3>
+          <p>No account and no Penwright server. Only the field you're editing is sent, and only to the endpoint you configure.</p>
+        </div>
+        <div class="card">
+          <h3>No tracking</h3>
+          <p>No analytics, telemetry, advertising or crash reporting. Your data isn't sold or shared.</p>
+        </div>
+        <div class="card">
+          <h3>Stays on your device</h3>
+          <p>Settings and API keys live in your browser's local storage. Run a local model and your text never leaves your computer.</p>
+        </div>
+      </div>
+      <p style="margin-top:24px"><a href="/privacy">Read the full privacy policy →</a></p>
+    </div>
+  </section>
+</main>
+
+<section class="install" id="install">
+  <div class="wrap">
+    <div class="head">
+      <p class="label">Install</p>
+      <h2>Add Penwright to your browser</h2>
+      <p>Free and MIT-licensed. Runs in Chromium browsers (version 116 or later) and Firefox.
+        It uses your own provider account; any usage costs are between you and that provider.</p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-gold" href="https://chromewebstore.google.com/detail/penwright-%E2%80%93-llm-writing-a/dalegmbeaagfmdgbefifpcmklipimeod">Chrome Web Store</a>
+      <a class="btn btn-outline" href="https://microsoftedge.microsoft.com/addons/detail/penwright-%E2%80%93-llm-writing-a/ompcilcocgfccflgiggfeedjbodmipel">Microsoft Edge Add-ons</a>
+      <a class="btn btn-outline" href="https://addons.mozilla.org/en-US/firefox/addon/penwright-llm-writing-assistan/">Firefox Add-ons</a>
+    </div>
+    <ol>
+      <li>Install Penwright. The options page opens.</li>
+      <li>Pick a provider and paste your API key (not needed for Ollama or LM Studio).
+        Get a free key at <a href="https://openrouter.ai/keys" rel="noopener">openrouter.ai/keys</a>.</li>
+      <li>Press <b>Test connection</b>, then start typing in any text field.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Linh Vu · MIT License</span>
+    <span class="spacer"></span>
+    <a href="/privacy">Privacy policy</a>
+    <a href="#install">Install</a>
+  </div>
+</footer>
+
+</body>
+</html>

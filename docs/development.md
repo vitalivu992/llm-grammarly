@@ -118,6 +118,9 @@ npm run icons          # src/icons/*.png
 Versions live in git tags (`vX.Y.Z`); the `version` in `src/manifest.json` and
 `package.json` is stamped by CI at build time, so do not bump it by hand.
 
+- **Pull request into `master`/`main`**: the `pr` workflow runs the tests and builds the
+  packages (uploaded as the `packages` artifact) without tagging or publishing. Make
+  `pr / check (pull_request)` a required status check to block merging on a failure.
 - **Push to `master`/`main`**: the `release` workflow computes the next patch version from
   the latest tag, tests and packages it, and, if that succeeds, tags the commit and
   submits it to all three stores. Each store is a separate job, so one failing store does
@@ -151,11 +154,13 @@ listing.
 
 | Store | Secret | Where to get it |
 |---|---|---|
-| Chrome | `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` | Google Cloud OAuth client (Desktop app) with the Chrome Web Store API enabled. |
-| Chrome | `CWS_REFRESH_TOKEN` | OAuth consent for scope `https://www.googleapis.com/auth/chromewebstore` ([guide](https://developer.chrome.com/docs/webstore/using-api)). |
+| Chrome | `CWS_SERVICE_ACCOUNT_KEY` | JSON key of a Google Cloud service account, in a project with the Chrome Web Store API enabled. Add the service account's email in the developer dashboard → Account ([guide](https://developer.chrome.com/docs/webstore/service-accounts)). One service account per publisher; it can publish every item of that publisher. |
 | Chrome | `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID` | Developer dashboard → Account, and the item's ID. |
 | Edge | `EDGE_CLIENT_ID`, `EDGE_API_KEY`, `EDGE_PRODUCT_ID` | Partner Center → Microsoft Edge → Publish API (API keys expire; renew them there). |
 | Firefox | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` | [addons.mozilla.org/developers/addon/api/key](https://addons.mozilla.org/developers/addon/api/key/). |
+
+The Chrome secrets other than `CWS_EXTENSION_ID` can be organization secrets, shared by
+every extension of the same publisher; set `CWS_EXTENSION_ID` per repository.
 
 ## Contributing
 

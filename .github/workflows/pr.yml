@@ -1,0 +1,29 @@
+# Check a pull request into master/main: run the tests and build the store packages, the
+# same steps the release workflow runs before it tags and publishes. Nothing is tagged or
+# published. Written for Gitea Actions (also runs on GitHub Actions). To block merging on
+# a failure, add "pr / check (pull_request)" as a required status check in the branch
+# protection rule for master.
+name: pr
+
+on:
+  pull_request:
+    branches: [master, main]
+
+# A new push to the PR cancels the run for the previous commit.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npm run zip

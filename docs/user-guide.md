@@ -2,11 +2,14 @@
 
 ## First run
 
-1. Install the extension (see the [README](../README.md#install)). The options page
-   opens by itself.
-2. Pick a provider, paste your API key (not needed for Ollama or LM Studio), and press
-   **Test connection**. A green result shows the model that answered, how long it took,
-   and its fix for a sample sentence.
+1. Install the extension (see the [README](../README.md#install)). It works right away:
+   the default provider is Kilo Gateway's free model, which needs no key.
+2. Focus a text field, type, and click the badge to check the text. Check-as-you-type
+   is off by default; turn it on in the popup or the options.
+3. To use your own key or model, open the options, pick a provider, paste the API key
+   (not needed for Kilo's free model, Ollama, or LM Studio), and press **Test
+   connection**. A green result shows the model that answered, how long it took, and its
+   fix for a sample sentence.
 
 ## Corrections
 
@@ -16,7 +19,7 @@ field. Below 8 words there is no badge and no auto-check.
 
 | Badge | Meaning |
 |---|---|
-| pen | Waiting. Penwright checks when you pause typing. |
+| pen | Waiting. Click to check (or, with check-as-you-type on, Penwright checks when you pause). |
 | spinning ring | Checking. |
 | number (gold) | Suggestions found. Click to review. |
 | check mark | No corrections suggested. |
@@ -75,13 +78,13 @@ The toolbar button shows the active provider and model, and lets you:
 
 | Setting | Default | Notes |
 |---|---|---|
-| Provider, base URL, API key, model | OpenRouter | See [providers](providers.md). Each provider remembers its own values. |
-| Fallback model | `deepseek/deepseek-v4.1-flash` on OpenRouter | Used when the main model fails. |
+| Provider, base URL, API key, model | Kilo Gateway, `kilo-auto/free`, no key | See [providers](providers.md). Each provider remembers its own values. |
+| Fallback model | none (`deepseek/deepseek-v4.1-flash` on OpenRouter) | Used when the main model fails. |
 | Reset to defaults | | Restores the selected provider's base URL, model, and fallback model. Your API key is kept. |
 | Provider order | the selected provider only | Providers tried top to bottom. Providers missing a required key are skipped. See [providers](providers.md#provider-order-and-cool-down). |
 | Cool-down | 15 min | How long a provider is skipped once none of its models answer. A failed model is skipped for 5 min. A longer `Retry-After` wins. While everything is cooling down, nothing is sent. |
 | Timeout | 30 s | Per model request: no full response by then counts as a failure and the next model is tried. Raise it for slow local models. |
-| Check as I type | on | |
+| Check as I type | off | Off so the shared free model is not called on every pause. |
 | Pause before checking | 1200 ms | How long after the last keystroke. |
 | Minimum length | 12 characters | Shorter text is not sent automatically. |
 | English variant | same as the text | American, British, Australian, or Canadian spelling. |
@@ -122,7 +125,7 @@ Theme** switches to GitHub light, which stays light in dark mode.
 |---|---|
 | Badge shows `!` with "Add your API key" | Open options, paste the key, press Test connection. |
 | `ZDR violation` / `0 endpoints … guardrail restrictions` (OpenRouter) | Your privacy settings exclude free models. Keep a fallback model set, or allow free providers in OpenRouter's privacy settings. See [providers](providers.md#openrouter). |
-| `429` errors | Rate limited. Add more providers under Provider order, set a fallback model, or raise the pause before checking. |
+| `429` / rate limit errors | The model is rate limited. If no provider in the order answered either, Penwright opens the options page (at most once every 10 minutes) with a notice. Add more providers under Provider order, add an API key, set a fallback model, or raise the pause before checking. |
 | "Cannot reach http://localhost…" | The local server isn't running, or the base URL/port is wrong. |
 | A provider stopped working after you changed its settings | Press **Reset to defaults** in options, then Test connection. |
 | "Penwright was updated. Reload this page." | The extension was reloaded; refresh the tab. |

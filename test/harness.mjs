@@ -47,6 +47,10 @@ export function startMock({ page = PAGE, respond } = {}) {
       for await (const c of req) body += c;
       const { model, messages } = JSON.parse(body);
       requests.push({ model, origin: req.headers.origin, system: messages[0].content });
+      if (model === 'limited') {
+        res.writeHead(429, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: { message: 'Rate limit exceeded' } }));
+      }
       if (model === 'broken') {
         res.writeHead(500, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ error: { message: 'upstream exploded' } }));

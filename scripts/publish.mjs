@@ -1,8 +1,9 @@
 // Upload a zip to a store and submit it for review. Used by .github/workflows/release.yml.
 // Usage: node scripts/publish.mjs chrome|edge <zip>
-// Env (chrome): CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN, CWS_PUBLISHER_ID, CWS_EXTENSION_ID
+// Env (chrome): CWS_SERVICE_ACCOUNT_KEY (service account JSON key), CWS_PUBLISHER_ID, CWS_EXTENSION_ID
 // Env (edge):   EDGE_CLIENT_ID, EDGE_API_KEY, EDGE_PRODUCT_ID
 // Firefox is published with `web-ext sign` (see the workflow).
+import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const [store, zipPath] = process.argv.slice(2);
@@ -22,16 +23,32 @@ async function call(url, init) {
   return { res, json: body ? JSON.parse(body) : {} };
 }
 
+const CWS_SCOPE = 'https://www.googleapis.com/auth/chromewebstore';
+
+// Access token for the Chrome Web Store API. A service account key signs a JWT bearer
+// assertion (https://developers.google.com/identity/protocols/oauth2/service-account).
+// Unlike an OAuth refresh token, the key has no consent screen and does not expire.
+async function chromeAccessToken() {
+  const [keyJson] = env('CWS_SERVICE_ACCOUNT_KEY');
+  const key = JSON.parse(keyJson);
+  const tokenUri = key.token_uri || 'https://oauth2.googleapis.com/token';
+  const now = Math.floor(Date.now() / 1000);
+  const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const unsigned = `${b64({ alg: 'RS256', typ: 'JWT', kid: key.private_key_id })}.${b64({
+    iss: key.client_email, scope: CWS_SCOPE, aud: tokenUri, iat: now, exp: now + 3600,
+  })}`;
+  const signature = createSign('RSA-SHA256').update(unsigned).sign(key.private_key, 'base64url');
+  const { json } = await call(tokenUri, {
+    method: 'POST',
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${signature}` }),
+  });
+  return json.access_token;
+}
+
 // Chrome Web Store API v2: https://developer.chrome.com/docs/webstore/using-api
 async function chrome() {
-  const [clientId, clientSecret, refreshToken, publisher, item] = env(
-    'CWS_CLIENT_ID', 'CWS_CLIENT_SECRET', 'CWS_REFRESH_TOKEN', 'CWS_PUBLISHER_ID', 'CWS_EXTENSION_ID',
-  );
-  const { json: token } = await call('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: 'refresh_token' }),
-  });
-  const auth = { Authorization: `Bearer ${token.access_token}` };
+  const [publisher, item] = env('CWS_PUBLISHER_ID', 'CWS_EXTENSION_ID');
+  const auth = { Authorization: `Bearer ${await chromeAccessToken()}` };
   const base = `https://chromewebstore.googleapis.com/v2/publishers/${publisher}/items/${item}`;
 
   const { json: up } = await call(`https://chromewebstore.googleapis.com/upload/v2/publishers/${publisher}/items/${item}:upload`, {

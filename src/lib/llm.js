@@ -29,6 +29,8 @@ function headers(cfg) {
   if (cfg.provider === 'openrouter') {
     h['X-Title'] = 'Penwright';
   }
+  // Without it, ClinePass nests non-streaming replies under `data` instead of `choices`.
+  if (cfg.provider === 'clinepass') h['X-Response-Format'] = 'openai';
   return h;
 }
 
@@ -141,6 +143,8 @@ export async function analyze(
         if (e.name === 'AbortError') throw e;
         cooldown.set(modelKey, Date.now() + Math.max(modelCooldownMs, e.retryAfterMs || 0));
         retryAfter = Math.max(retryAfter, e.retryAfterMs || 0);
+        // The service worker names this provider in the rate limit notice.
+        e.provider = cfg.provider;
         lastErr = e;
       }
     }

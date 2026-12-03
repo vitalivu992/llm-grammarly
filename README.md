@@ -7,10 +7,10 @@ rewrites the text in the tone and formality you pick.
 
 ![Corrections panel next to an email draft](docs/screenshots/corrections.png)
 
-- **Your model, your key.** OpenRouter, OpenAI, DeepSeek, Groq, Google Gemini, NVIDIA
-  NIM, Requesty, Cerebras, Ollama, LM Studio, Unsloth Studio, or any OpenAI-compatible
-  endpoint. Works with free OpenRouter models out of the box, with a cheap fallback when
-  they're unavailable.
+- **Your model, your key.** Kilo Gateway, OpenRouter, OpenAI, DeepSeek, ClinePass,
+  Command Code, Groq, Google Gemini, NVIDIA NIM, Requesty, Cerebras, Ollama, LM Studio,
+  or any OpenAI-compatible endpoint. Works out of the box with no key: the default is
+  Kilo Gateway's free model.
 - **Chain free tiers.** List providers in priority order; when one is rate limited or
   times out, the next answers and the first sits out a cool-down. Several free keys
   cover everyday checking without paying.
@@ -35,24 +35,31 @@ Penwright runs in Chrome, Edge, Brave, Arc, Vivaldi, Opera, and other Chromium b
 1. Download or clone this repository.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and select the `src/` folder.
-4. The options page opens. Paste your [OpenRouter key](https://openrouter.ai/keys) (or
-   pick another provider) and press **Test connection**.
+4. That's it. Type in any text field and click the Penwright badge to check it. The
+   default provider is Kilo Gateway's free model (`kilo-auto/free`), which needs no key.
 
-That's it. Start typing in any text field.
+Check-as-you-type is off by default, because the free model is shared and rate limited.
+Turn it on in the popup or the options. To use your own key or another provider, open
+the options page.
 
 ## Quick start with each provider
 
 | Provider | What you need |
 |---|---|
-| OpenRouter (default) | An API key. Default model `openrouter/free`, fallback `deepseek/deepseek-v4.1-flash`. |
+| OpenRouter | An API key. Default model `openrouter/free`, fallback `deepseek/deepseek-v4.1-flash`. |
 | OpenAI | An API key. Default `gpt-6-luna`. |
 | DeepSeek | An API key. Default `deepseek-flash`. |
+| Kilo Gateway (Kilo Code, default) | Nothing for the default `kilo-auto/free`. A Kilo key for paid models. |
+| Command Code | A key from a plan with Provider API access. Default `deepseek/deepseek-v4-flash`. |
+| ClinePass (Cline) | A ClinePass subscription and a Cline key. Default `cline-pass/deepseek-v4.1-flash`. |
+| Z.ai GLM Coding Plan | A Coding Plan key and a GLM model id. |
 | Groq, Google Gemini, NVIDIA NIM, Requesty | A free API key each. See [free tiers](docs/providers.md#free-tiers). |
 | Cerebras | An API key (trial credit needs a card). Default `gpt-oss-120b`. |
+| Moonshot (Kimi), Mistral | An API key, then **Load models**. |
 | Ollama | `ollama serve` and a pulled model. No `OLLAMA_ORIGINS` setup needed. |
 | LM Studio | Local server started with a model loaded. |
 | Unsloth Studio | `unsloth studio` and an `sk-unsloth-…` key. |
-| Custom | Any OpenAI-compatible `/v1` URL (vLLM, llama.cpp, LiteLLM, Groq…). |
+| Custom | Any OpenAI-compatible `/v1` URL (vLLM, llama.cpp, LiteLLM, Together…). |
 
 Details, including OpenRouter's zero-data-retention setting and free-model limits, are
 in [docs/providers.md](docs/providers.md).

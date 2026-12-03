@@ -1,6 +1,6 @@
 // Service worker: owns settings and every network call to the LLM.
 import { analyze, cooldown } from './lib/llm.js';
-import { connectionFor, loadSettings, usableConnections } from './lib/config.js';
+import { PROVIDERS, connectionFor, loadSettings, usableConnections } from './lib/config.js';
 
 // Ollama answers 403 to requests carrying a chrome-extension:// Origin unless
 // OLLAMA_ORIGINS is set. Strip Origin from this extension's own requests to local
@@ -45,6 +45,21 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+// When the model is rate limited and no fallback could answer, open the options
+// page (at most once per NOTICE_MS) so the user sees what to configure.
+const NOTICE_MS = 10 * 60 * 1000;
+
+function isRateLimit(e) {
+  return e.status === 429 || /rate.?limit|too many requests/i.test(e.message || '');
+}
+
+async function openOptionsForLimit(provider, message) {
+  const { notice } = await chrome.storage.local.get('notice');
+  if (notice?.at > Date.now() - NOTICE_MS) return;
+  await chrome.storage.local.set({ notice: { kind: 'rateLimit', provider, message, at: Date.now() } });
+  chrome.runtime.openOptionsPage();
+}
+
 // One in-flight analysis per frame: a newer request cancels the older one.
 const inflight = new Map();
 
@@ -73,6 +88,13 @@ async function handleAnalyze(msg, sender) {
     return { ok: true, ...result };
   } catch (e) {
     if (e.name === 'AbortError') return { aborted: true };
+    if (e.provider && isRateLimit(e)) {
+      await openOptionsForLimit(e.provider, e.message);
+      return {
+        error: `${e.message}. The model is rate limited. Add an API key, set a fallback model, or choose another provider in the options.`,
+        needsSetup: true,
+      };
+    }
     return { error: e.message || String(e) };
   } finally {
     saveCooldowns();
@@ -105,6 +127,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== 'install') return;
-  const settings = await loadSettings();
-  if (!connectionFor(settings).apiKey) chrome.runtime.openOptionsPage();
+  const conn = connectionFor(await loadSettings());
+  if (PROVIDERS[conn.provider]?.needsKey && !conn.apiKey) chrome.runtime.openOptionsPage();
 });
