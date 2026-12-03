@@ -17,10 +17,18 @@ globalThis.PWShared = {
     provider: 'kilo',
     // Per-provider connection settings, so switching providers keeps each key.
     connections: {},
+    // Provider ids in priority order. Empty means only `provider` is used.
+    chain: [],
+    // A provider whose models all failed (429, timeout, outage) is skipped for this long.
+    cooldownMin: 15,
+    // A model request with no full response within this long counts as failed.
+    timeoutSec: 30,
     // Off by default: the shared free model is rate limited, so check on badge click.
     autoCheck: false,
     delayMs: 1200,
     minChars: 12,
+    // The badge stays hidden (and auto-check waits) until the field has this many words.
+    minWords: 8,
     tone: 'neutral',
     formality: 3,
     dialect: '',

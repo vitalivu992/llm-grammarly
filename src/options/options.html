@@ -20,6 +20,7 @@
         <div class="row">
           <label for="provider">Provider</label>
           <select id="provider"></select>
+          <div class="hint" id="providerHint" hidden>Fields below edit this provider. The order used for checks is set under Provider order.</div>
         </div>
         <div id="providerNote" class="callout" hidden></div>
         <div class="row">
@@ -54,6 +55,35 @@
           <span class="status" id="saved"></span>
         </div>
         <div id="testResult" class="result" hidden></div>
+      </section>
+
+      <section class="card">
+        <h2>Provider order</h2>
+        <div class="callout" id="freeTip">
+          <b>Tip: check for free.</b> Get free API keys from <b>Groq</b>, <b>Google Gemini</b>, <b>NVIDIA NIM</b>,
+          <b>Requesty</b> and <b>OpenRouter</b>, set each one up above, then add them here. When one hits its free
+          limit, Penwright moves to the next and comes back after the cool-down. Free tiers may log or train on what
+          you send.
+        </div>
+        <ol id="chain" class="chain"></ol>
+        <div class="row">
+          <label for="addProvider">Fall back to</label>
+          <div class="inline">
+            <select id="addProvider"></select>
+            <button class="btn" id="addChain" type="button">Add</button>
+          </div>
+          <div class="hint">Tried top to bottom: each provider's model, then its fallback model, then the next provider.</div>
+        </div>
+        <div class="row">
+          <label for="cooldownMin">Cool-down</label>
+          <div class="inline"><input id="cooldownMin" type="number" min="1" max="1440" step="1" /><span class="muted">minutes</span></div>
+          <div class="hint">How long a provider is skipped once none of its models answer. A model that fails (rate limit, timeout or error) is skipped for 5 minutes. A longer <code>Retry-After</code> from the provider wins. Changing connection settings clears all cool-downs.</div>
+        </div>
+        <div class="row">
+          <label for="timeoutSec">Timeout</label>
+          <div class="inline"><input id="timeoutSec" type="number" min="5" max="600" step="5" /><span class="muted">seconds</span></div>
+          <div class="hint">Per model request: no full response by then counts as a failure and the next model is tried. Raise it for slow local models.</div>
+        </div>
       </section>
 
       <section class="card">

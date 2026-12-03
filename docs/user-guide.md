@@ -13,8 +13,9 @@
 
 ## Corrections
 
-Focus any text area, text input, or rich-text editor. A small square badge appears in
-the bottom-right corner of the field.
+Focus any text area, text input, or rich-text editor and start typing. Once the field
+holds at least 8 words, a small square badge appears in the bottom-right corner of the
+field. Below 8 words there is no badge and no auto-check.
 
 | Badge | Meaning |
 |---|---|
@@ -80,6 +81,9 @@ The toolbar button shows the active provider and model, and lets you:
 | Provider, base URL, API key, model | Kilo Gateway, `kilo-auto/free`, no key | See [providers](providers.md). Each provider remembers its own values. |
 | Fallback model | none (`deepseek/deepseek-v4.1-flash` on OpenRouter) | Used when the main model fails. |
 | Reset to defaults | | Restores the selected provider's base URL, model, and fallback model. Your API key is kept. |
+| Provider order | the selected provider only | Providers tried top to bottom. Providers missing a required key are skipped. See [providers](providers.md#provider-order-and-cool-down). |
+| Cool-down | 15 min | How long a provider is skipped once none of its models answer. A failed model is skipped for 5 min. A longer `Retry-After` wins. While everything is cooling down, nothing is sent. |
+| Timeout | 30 s | Per model request: no full response by then counts as a failure and the next model is tried. Raise it for slow local models. |
 | Check as I type | off | Off so the shared free model is not called on every pause. |
 | Pause before checking | 1200 ms | How long after the last keystroke. |
 | Minimum length | 12 characters | Shorter text is not sent automatically. |
@@ -95,6 +99,8 @@ Text longer than 8,000 characters is not checked.
 - passwords and other non-text inputs (email, number, date…)
 - read-only and disabled fields
 - code editors: Monaco (VS Code web), CodeMirror, Ace
+- web terminals built on xterm.js (ttyd, VS Code web terminal, and similar). The rest
+  of the page still gets checked.
 - contenteditable regions with `spellcheck="false"`
 - anything inside an element with `data-penwright="off"` (site authors can use this
   to opt out)
@@ -119,7 +125,7 @@ Theme** switches to GitHub light, which stays light in dark mode.
 |---|---|
 | Badge shows `!` with "Add your API key" | Open options, paste the key, press Test connection. |
 | `ZDR violation` / `0 endpoints … guardrail restrictions` (OpenRouter) | Your privacy settings exclude free models. Keep a fallback model set, or allow free providers in OpenRouter's privacy settings. See [providers](providers.md#openrouter). |
-| `429` / rate limit errors | The model is rate limited. If no fallback model answered either, Penwright opens the options page (at most once every 10 minutes) with a notice. Add an API key, set a fallback model, choose another provider, or raise the pause before checking. |
+| `429` / rate limit errors | The model is rate limited. If no provider in the order answered either, Penwright opens the options page (at most once every 10 minutes) with a notice. Add more providers under Provider order, add an API key, set a fallback model, or raise the pause before checking. |
 | "Cannot reach http://localhost…" | The local server isn't running, or the base URL/port is wrong. |
 | A provider stopped working after you changed its settings | Press **Reset to defaults** in options, then Test connection. |
 | "Penwright was updated. Reload this page." | The extension was reloaded; refresh the tab. |

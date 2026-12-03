@@ -15,9 +15,11 @@ so you can switch between them without retyping.
 | ClinePass (Cline) | `https://api.cline.bot/api/v1` | `cline-pass/deepseek-v4.1-flash` | required |
 | Z.ai GLM Coding Plan | `https://api.z.ai/api/coding/paas/v4` | enter a GLM model id | required |
 | Moonshot (Kimi) | `https://api.moonshot.ai/v1` | choose with *Load models* | required |
-| Groq | `https://api.groq.com/openai/v1` | choose with *Load models* | required |
-| Cerebras | `https://api.cerebras.ai/v1` | choose with *Load models* | required |
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | choose with *Load models* | required |
+| Groq | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` | required (free) |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3.5-flash-lite` | required (free) |
+| NVIDIA NIM | `https://integrate.api.nvidia.com/v1` | `nvidia/nemotron-3.5-lightning-30b-a3b` | required (free) |
+| Requesty | `https://router.requesty.ai/v1` | `google/gemma-4-31b-it` | required (free) |
+| Cerebras | `https://api.cerebras.ai/v1` | `gpt-oss-120b` | required (trial) |
 | Mistral | `https://api.mistral.ai/v1` | choose with *Load models* | required |
 | Ollama | `http://localhost:11434/v1` | choose with *Load models* | none |
 | LM Studio | `http://localhost:1234/v1` | choose with *Load models* | none |
@@ -27,10 +29,55 @@ so you can switch between them without retyping.
 ## Fallback model
 
 If the main model returns an error (rate limit, outage, unknown model, policy
-rejection) or output that isn't the expected JSON, Penwright sends the same request to
-the fallback model. After a failure the main model is skipped for 5 minutes, so a model
-that is down doesn't add a failed round trip to every check. The panel header shows
-which model answered.
+rejection), times out, or returns output that isn't the expected JSON, Penwright sends
+the same request to the fallback model. The panel header shows which model answered.
+
+## Provider order and cool-down
+
+Under **Provider order** you can list several providers. Each check goes down the list:
+the first provider's model, then its fallback model, then the next provider, and so on.
+Providers that need a key and don't have one yet are skipped.
+
+- **Timeout** (default 30 seconds): a model request with no full response by then
+  counts as failed, and the provider's next model is tried. Raise it for slow local
+  models.
+- **Model cool-down** (5 minutes): a model that fails (rate limit, timeout, error,
+  unreadable output) is skipped for 5 minutes, so the same request isn't resent to it.
+  The provider's other model keeps answering.
+- **Provider cool-down** (default 15 minutes): when none of a provider's models answer,
+  the whole provider is skipped for this long and later checks go straight to the next.
+- If a `429` response carries a longer `Retry-After` header (Groq sends one), that wins.
+- When every provider is cooling down, nothing is sent: the check shows *Every provider
+  is cooling down after failures* with the time until the next try, rather than hitting
+  rate-limited endpoints again.
+
+The **Provider** select edits one provider's settings; **Edit** in the list opens that
+provider there. With one provider left in the list, the select picks the active one
+again, as before.
+
+Cool-downs are kept in `chrome.storage.session`, so they survive the service worker
+being stopped when idle and are cleared when the browser closes. Changing any provider's
+connection settings or the order clears them, and **Test connection** always sends a
+real request.
+
+## Free tiers
+
+Several providers have free API tiers. Put a few of them in the provider order and the
+free limits add up. Free tiers may log or train on what you send; don't use them for
+text you wouldn't share. Limits as of December 2026; they change often, so check each
+provider's console.
+
+| Provider | Free limit | Notes |
+|---|---|---|
+| [Groq](https://console.groq.com/keys) | about 30 requests/min, 1,000/day per model | Very fast. Sends `Retry-After` on 429. |
+| [Google Gemini](https://aistudio.google.com/app/apikey) | about 10–15 requests/min, 500/day on Flash-Lite | Free-tier prompts may be used to improve Google products (not in the EEA, Switzerland, or the UK). |
+| [NVIDIA NIM](https://build.nvidia.com/settings/api-keys) | about 40 requests/min per account | For prototyping, not production. Some models need "Try API" on their page first. |
+| [Requesty](https://app.requesty.ai/api-keys) | 20 requests/min, 200/day across free models | Free models include `google/gemma-4-31b-it` and NVIDIA Nemotron. |
+| [OpenRouter](https://openrouter.ai/keys) | 20 requests/min, 50/day (1,000/day after $10 of credits) | `openrouter/free` or any `:free` model. Failed requests count. |
+| [Cerebras](https://cloud.cerebras.ai/platform) | no longer free: $5 trial credit with a card, 5 requests/min | The free tier ended in July 2026. |
+
+A free setup: Groq → Gemini → Requesty → NVIDIA NIM → OpenRouter (`openrouter/free`,
+fallback cleared if you don't want to pay anything).
 
 If a check still ends in a rate limit (`429`) because there is no fallback model, or
 the fallback is rate limited too, Penwright opens the options page with a notice

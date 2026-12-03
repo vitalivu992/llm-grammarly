@@ -8,8 +8,12 @@ rewrites the text in the tone and formality you pick.
 ![Corrections panel next to an email draft](docs/screenshots/corrections.png)
 
 - **Your model, your key.** Kilo Gateway, OpenRouter, OpenAI, DeepSeek, ClinePass,
-  Command Code, Ollama, LM Studio, or any OpenAI-compatible endpoint. Works out of the
-  box with no key: the default is Kilo Gateway's free model.
+  Command Code, Groq, Google Gemini, NVIDIA NIM, Requesty, Cerebras, Ollama, LM Studio,
+  or any OpenAI-compatible endpoint. Works out of the box with no key: the default is
+  Kilo Gateway's free model.
+- **Chain free tiers.** List providers in priority order; when one is rate limited or
+  times out, the next answers and the first sits out a cool-down. Several free keys
+  cover everyday checking without paying.
 - **Fix grammar, spelling, and punctuation** with minimal edits. Click any change to
   skip it; Apply keeps your editor's undo history and formatting.
 - **Rewrite in 8 tones** (friendly, confident, professional, diplomatic, concise,
@@ -49,7 +53,9 @@ the options page.
 | Command Code | A key from a plan with Provider API access. Default `deepseek/deepseek-v4-flash`. |
 | ClinePass (Cline) | A ClinePass subscription and a Cline key. Default `cline-pass/deepseek-v4.1-flash`. |
 | Z.ai GLM Coding Plan | A Coding Plan key and a GLM model id. |
-| Moonshot (Kimi), Groq, Cerebras, Google Gemini, Mistral | An API key, then **Load models**. |
+| Groq, Google Gemini, NVIDIA NIM, Requesty | A free API key each. See [free tiers](docs/providers.md#free-tiers). |
+| Cerebras | An API key (trial credit needs a card). Default `gpt-oss-120b`. |
+| Moonshot (Kimi), Mistral | An API key, then **Load models**. |
 | Ollama | `ollama serve` and a pulled model. No `OLLAMA_ORIGINS` setup needed. |
 | LM Studio | Local server started with a model loaded. |
 | Unsloth Studio | `unsloth studio` and an `sk-unsloth-…` key. |

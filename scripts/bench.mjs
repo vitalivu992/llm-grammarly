@@ -26,7 +26,7 @@ for (const model of models) {
   for (const [i, text] of samples.entries()) {
     const t0 = Date.now();
     try {
-      const r = await analyze(cfg, text, { mode: 'check' });
+      const r = await analyze([cfg], text, { mode: 'check' });
       console.log(`${model} #${i} ${Date.now() - t0}ms edits=${r.edits.length}\n  ${JSON.stringify(r.text)}`);
     } catch (e) {
       console.log(`${model} #${i} FAIL ${Date.now() - t0}ms ${e.message}`);
@@ -34,7 +34,7 @@ for (const model of models) {
   }
   const t0 = Date.now();
   try {
-    const r = await analyze(cfg, samples[1], { mode: 'rewrite', tone: 'professional', formality: 5 });
+    const r = await analyze([cfg], samples[1], { mode: 'rewrite', tone: 'professional', formality: 5 });
     console.log(`${model} rewrite ${Date.now() - t0}ms\n  ${JSON.stringify(r.text)}`);
   } catch (e) {
     console.log(`${model} rewrite FAIL ${e.message}`);

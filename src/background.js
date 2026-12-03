@@ -1,6 +1,6 @@
 // Service worker: owns settings and every network call to the LLM.
-import { analyze } from './lib/llm.js';
-import { PROVIDERS, connectionFor, loadSettings } from './lib/config.js';
+import { analyze, cooldown } from './lib/llm.js';
+import { PROVIDERS, connectionFor, loadSettings, usableConnections } from './lib/config.js';
 
 // Ollama answers 403 to requests carrying a chrome-extension:// Origin unless
 // OLLAMA_ORIGINS is set. Strip Origin from this extension's own requests to local
@@ -26,6 +26,25 @@ async function installLocalOriginRule() {
 }
 installLocalOriginRule();
 
+// Cool-downs outlive the service worker (stopped when idle) but not the browser session.
+const cooldownsLoaded = chrome.storage.session.get('cooldowns').then(({ cooldowns }) => {
+  for (const [k, until] of Object.entries(cooldowns || {})) cooldown.set(k, until);
+});
+function saveCooldowns() {
+  const live = [...cooldown].filter(([, until]) => until > Date.now());
+  return chrome.storage.session.set({ cooldowns: Object.fromEntries(live) });
+}
+
+// New keys, models or order deserve a fresh try.
+chrome.storage.onChanged.addListener((changes, area) => {
+  const s = changes.settings;
+  const conn = (v) => JSON.stringify([v?.connections, v?.chain, v?.provider]);
+  if (area === 'local' && s && conn(s.oldValue) !== conn(s.newValue)) {
+    cooldown.clear();
+    saveCooldowns();
+  }
+});
+
 // When the model is rate limited and no fallback could answer, open the options
 // page (at most once per NOTICE_MS) so the user sees what to configure.
 const NOTICE_MS = 10 * 60 * 1000;
@@ -34,10 +53,10 @@ function isRateLimit(e) {
   return e.status === 429 || /rate.?limit|too many requests/i.test(e.message || '');
 }
 
-async function openOptionsForLimit(conn, message) {
+async function openOptionsForLimit(provider, message) {
   const { notice } = await chrome.storage.local.get('notice');
   if (notice?.at > Date.now() - NOTICE_MS) return;
-  await chrome.storage.local.set({ notice: { kind: 'rateLimit', provider: conn.provider, message, at: Date.now() } });
+  await chrome.storage.local.set({ notice: { kind: 'rateLimit', provider, message, at: Date.now() } });
   chrome.runtime.openOptionsPage();
 }
 
@@ -49,11 +68,11 @@ async function handleAnalyze(msg, sender) {
   inflight.get(key)?.abort();
   const ctrl = new AbortController();
   inflight.set(key, ctrl);
-  let conn;
   try {
     const settings = await loadSettings();
-    conn = connectionFor(settings);
-    if (PROVIDERS[conn.provider]?.needsKey && !conn.apiKey) {
+    await cooldownsLoaded;
+    const conns = usableConnections(settings);
+    if (!conns.length) {
       return { error: 'Add your API key in the extension options.', needsSetup: true };
     }
     const opts = {
@@ -62,12 +81,15 @@ async function handleAnalyze(msg, sender) {
       formality: msg.formality ?? settings.formality,
       dialect: settings.dialect,
     };
-    const result = await analyze(conn, msg.text, opts, ctrl.signal);
+    const result = await analyze(conns, msg.text, opts, ctrl.signal, {
+      cooldownMs: settings.cooldownMin * 60000,
+      timeoutMs: settings.timeoutSec * 1000,
+    });
     return { ok: true, ...result };
   } catch (e) {
     if (e.name === 'AbortError') return { aborted: true };
-    if (conn && isRateLimit(e)) {
-      await openOptionsForLimit(conn, e.message);
+    if (e.provider && isRateLimit(e)) {
+      await openOptionsForLimit(e.provider, e.message);
       return {
         error: `${e.message}. The model is rate limited. Add an API key, set a fallback model, or choose another provider in the options.`,
         needsSetup: true,
@@ -75,6 +97,7 @@ async function handleAnalyze(msg, sender) {
     }
     return { error: e.message || String(e) };
   } finally {
+    saveCooldowns();
     if (inflight.get(key) === ctrl) inflight.delete(key);
   }
 }

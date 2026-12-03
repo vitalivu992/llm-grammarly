@@ -11,6 +11,7 @@ const settingsFor = (extra = {}) => ({
   autoCheck: true,
   delayMs: 300,
   minChars: 5,
+  minWords: 1,
   tone: 'neutral',
   formality: 3,
   disabledSites: [],
@@ -138,6 +139,94 @@ test('fallback model answers when the primary fails', async () => {
   await configure(browser.sw, settingsFor());
 });
 
+test('provider order: a rate-limited provider hands over to the next and sits out', async () => {
+  const url = `http://localhost:${mock.port}/v1`;
+  await configure(
+    browser.sw,
+    settingsFor({
+      chain: ['custom', 'groq', 'ollama'],
+      connections: {
+        custom: { baseUrl: url, model: 'limited', fallbackModel: '' },
+        groq: { baseUrl: url, apiKey: '', model: 'mock' }, // no key: skipped
+        ollama: { baseUrl: url, model: 'mock', fallbackModel: '' },
+      },
+    }),
+  );
+  await freshPage();
+  const before = mock.requests.length;
+  await page.click('#ta');
+  await page.keyboard.type('Please recieve this.');
+  await badge().and(page.locator('[data-state="issues"]')).waitFor({ timeout: 10000 });
+  await page.keyboard.type(' I has went home.');
+  for (let i = 0; i < 100 && mock.requests.length - before < 3; i++) await page.waitForTimeout(100);
+  // Second check skips the cooling-down provider; groq never gets a request.
+  assert.deepEqual(mock.requests.slice(before).map((r) => r.model), ['limited', 'mock', 'mock']);
+  // Cool-downs survive a service worker restart; new connection settings clear them.
+  const cooldowns = () => browser.sw.evaluate(() => chrome.storage.session.get('cooldowns').then((s) => s.cooldowns || {}));
+  assert.deepEqual(Object.keys(await cooldowns()).sort(), [`custom|${url}`, `custom|${url}|limited`]);
+  await configure(browser.sw, settingsFor());
+  for (let i = 0; i < 50 && Object.keys(await cooldowns()).length; i++) await page.waitForTimeout(100);
+  assert.deepEqual(await cooldowns(), {});
+});
+
+test('options page: provider order can be built, reordered and shrunk back', async () => {
+  const p = await browser.context.newPage();
+  await p.goto(`chrome-extension://${browser.extId}/options/options.html`);
+  const order = () => p.locator('#chain li b').allTextContents();
+  const stored = () => browser.sw.evaluate(() => chrome.storage.local.get('settings').then((s) => s.settings));
+  assert.match(await p.textContent('#freeTip'), /Groq.*Gemini.*NVIDIA NIM.*Requesty.*OpenRouter/s);
+  assert.deepEqual(await order(), ['Ollama (local)']);
+  assert.equal(await p.isVisible('#providerHint'), false);
+
+  await p.selectOption('#addProvider', 'groq');
+  await p.click('#addChain');
+  await p.selectOption('#addProvider', 'requesty');
+  await p.click('#addChain');
+  assert.deepEqual(await order(), ['Ollama (local)', 'Groq', 'Requesty']);
+  assert.equal(await p.locator('#chain li', { hasText: 'Groq' }).locator('.nokey').count(), 1);
+  assert.equal(await p.isVisible('#providerHint'), true);
+
+  await p.locator('#chain li', { hasText: 'Requesty' }).locator('[data-act="up"]').click();
+  assert.deepEqual(await order(), ['Ollama (local)', 'Requesty', 'Groq']);
+  assert.deepEqual((await stored()).chain, ['ollama', 'requesty', 'groq']);
+
+  // Edit opens that provider in the Connection card without changing the order.
+  await p.locator('#chain li', { hasText: 'Groq' }).locator('[data-act="edit"]').click();
+  assert.equal(await p.inputValue('#provider'), 'groq');
+  assert.equal(await p.inputValue('#model'), 'openai/gpt-oss-20b');
+  assert.deepEqual(await order(), ['Ollama (local)', 'Requesty', 'Groq']);
+
+  assert.equal(await p.inputValue('#cooldownMin'), '15');
+  await p.fill('#cooldownMin', '5');
+  await p.dispatchEvent('#cooldownMin', 'change');
+  await p.locator('#chain li', { hasText: 'Ollama' }).locator('[data-act="remove"]').click();
+  await p.locator('#chain li', { hasText: 'Groq' }).locator('[data-act="remove"]').click();
+  // One left: back to single-provider mode with that provider selected.
+  const s = await stored();
+  assert.deepEqual([s.chain, s.provider, s.cooldownMin, s.timeoutSec], [[], 'requesty', 5, 30]);
+  assert.equal(await p.inputValue('#provider'), 'requesty');
+  await p.close();
+  await configure(browser.sw, settingsFor());
+});
+
+test('badge appears only once the field has enough words', async () => {
+  await configure(browser.sw, settingsFor({ minWords: 8 }));
+  await freshPage();
+  await page.click('#ta');
+  await page.waitForTimeout(300);
+  assert.equal(await badgeVisible(), false);
+  await page.keyboard.type('I has went to teh store');
+  await page.waitForTimeout(800);
+  assert.equal(await badgeVisible(), false);
+  await page.keyboard.type(' with my friends yesterday.');
+  await assert.doesNotReject(badge().waitFor({ timeout: 10000 }));
+  // Deleting words back below the threshold hides it again.
+  await page.fill('#ta', 'Too short now.');
+  await page.waitForTimeout(800);
+  assert.equal(await badgeVisible(), false);
+  await configure(browser.sw, settingsFor());
+});
+
 test('rate limit with no fallback opens the options page with a notice', async () => {
   await configure(browser.sw, settingsFor({ connections: { ollama: { baseUrl: `http://localhost:${mock.port}/v1`, model: 'limited', fallbackModel: '' } } }));
   await freshPage();
@@ -154,7 +243,7 @@ test('rate limit with no fallback opens the options page with a notice', async (
   await configure(browser.sw, settingsFor());
 });
 
-test('no badge on password fields, data-penwright="off" or disabled sites', async () => {
+test('no badge on password fields, data-penwright="off", web terminals or disabled sites', async () => {
   await freshPage();
   await page.click('#pw');
   await page.keyboard.type('secret teh');
@@ -163,6 +252,11 @@ test('no badge on password fields, data-penwright="off" or disabled sites', asyn
 
   await page.click('#off');
   await page.keyboard.type(' teh teh teh');
+  await page.waitForTimeout(800);
+  assert.equal(await badgeVisible(), false);
+
+  await page.click('#term');
+  await page.keyboard.type('git comit -m teh');
   await page.waitForTimeout(800);
   assert.equal(await badgeVisible(), false);
 

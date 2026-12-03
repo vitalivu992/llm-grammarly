@@ -1,17 +1,19 @@
-import { PROVIDERS, connectionFor, loadSettings, saveSettings } from '../lib/config.js';
+import { PROVIDERS, chainIds, connectionFor, loadSettings, saveSettings, usableConnections } from '../lib/config.js';
 import { TONES, FORMALITY } from '../lib/prompt.js';
 
 const $ = (id) => document.getElementById(id);
 let settings = await loadSettings();
 document.documentElement.dataset.theme = settings.theme;
-const conn = connectionFor(settings);
-const preset = PROVIDERS[conn.provider];
+const conns = chainIds(settings).map((id) => connectionFor(settings, id));
+const usable = usableConnections(settings);
 
-$('conn').innerHTML = `<b>${preset.label}</b> · ${conn.model || 'no model'}${conn.fallbackModel ? ` → ${conn.fallbackModel}` : ''}`;
-if (preset.needsKey && !conn.apiKey) {
+$('conn').innerHTML = conns
+  .map((c) => `<b>${PROVIDERS[c.provider].label}</b> · ${c.model || 'no model'}${c.fallbackModel ? ` → ${c.fallbackModel}` : ''}`)
+  .join('<br>');
+if (!usable.length) {
   $('warn').hidden = false;
   $('warn').textContent = 'Add your API key in All settings to start.';
-} else if (!conn.model) {
+} else if (!usable.some((c) => c.model)) {
   $('warn').hidden = false;
   $('warn').textContent = 'Pick a model in All settings.';
 }

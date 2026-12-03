@@ -70,26 +70,42 @@ export const PROVIDERS = {
   groq: {
     label: 'Groq',
     baseUrl: 'https://api.groq.com/openai/v1',
-    model: '',
+    model: 'openai/gpt-oss-20b',
     fallbackModel: '',
     needsKey: true,
     keyUrl: 'https://console.groq.com/keys',
   },
-  cerebras: {
-    label: 'Cerebras',
-    baseUrl: 'https://api.cerebras.ai/v1',
-    model: '',
-    fallbackModel: '',
-    needsKey: true,
-    keyUrl: 'https://cloud.cerebras.ai',
-  },
   gemini: {
     label: 'Google Gemini',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: '',
+    model: 'gemini-3.5-flash-lite',
     fallbackModel: '',
     needsKey: true,
-    keyUrl: 'https://aistudio.google.com/apikey',
+    keyUrl: 'https://aistudio.google.com/app/apikey',
+  },
+  nvidia: {
+    label: 'NVIDIA NIM',
+    baseUrl: 'https://integrate.api.nvidia.com/v1',
+    model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    fallbackModel: '',
+    needsKey: true,
+    keyUrl: 'https://build.nvidia.com/settings/api-keys',
+  },
+  requesty: {
+    label: 'Requesty',
+    baseUrl: 'https://router.requesty.ai/v1',
+    model: 'google/gemma-4-31b-it',
+    fallbackModel: '',
+    needsKey: true,
+    keyUrl: 'https://app.requesty.ai/api-keys',
+  },
+  cerebras: {
+    label: 'Cerebras',
+    baseUrl: 'https://api.cerebras.ai/v1',
+    model: 'gpt-oss-120b',
+    fallbackModel: '',
+    needsKey: true,
+    keyUrl: 'https://cloud.cerebras.ai/platform',
   },
   mistral: {
     label: 'Mistral',
@@ -117,6 +133,18 @@ export function connectionFor(settings, provider = settings.provider) {
     model: saved.model ?? preset.model,
     fallbackModel: saved.fallbackModel ?? preset.fallbackModel,
   };
+}
+
+// Provider ids in the order they are tried.
+export function chainIds(settings) {
+  return settings.chain?.length ? settings.chain : [settings.provider];
+}
+
+// Connections in priority order, minus providers still missing a required key.
+export function usableConnections(settings) {
+  return chainIds(settings)
+    .map((id) => connectionFor(settings, id))
+    .filter((c) => !(PROVIDERS[c.provider]?.needsKey && !c.apiKey));
 }
 
 export async function loadSettings() {

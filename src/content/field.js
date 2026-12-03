@@ -4,6 +4,9 @@
   const TEXT_INPUTS = new Set(['text', 'search', '']);
   const BLOCK = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|TR|UL)$/;
   const CODE_EDITORS = '.monaco-editor, .CodeMirror, .cm-editor, .ace_editor';
+  // Web terminals (xterm.js: ttyd, VS Code web, awesome-harness) take keys through
+  // a hidden <textarea class="xterm-helper-textarea">. Typed text is shell input.
+  const TERMINALS = '.xterm';
 
   // Find the editable element we should attach to for an event target, or null.
   function resolve(el) {
@@ -12,6 +15,7 @@
     // overlay breaks rich editors; Atlassian sets it on every Jira/Confluence editor.
     if (el.closest?.('[data-penwright="off"]')) return null;
     if (el.closest?.(CODE_EDITORS)) return null;
+    if (el.closest?.(TERMINALS)) return null;
     if (el.tagName === 'TEXTAREA') return el.readOnly || el.disabled ? null : el;
     if (el.tagName === 'INPUT') {
       const type = (el.getAttribute('type') || '').toLowerCase();
