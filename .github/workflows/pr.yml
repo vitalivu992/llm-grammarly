@@ -27,8 +27,3 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run zip
-      # v3: Gitea's artifact server implements the v3 protocol.
-      - uses: actions/upload-artifact@v3
-        with:
-          name: packages
-          path: dist/
